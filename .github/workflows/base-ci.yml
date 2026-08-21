@@ -91,6 +91,10 @@ jobs:
           src/knowsys/spec_drift.py	# root from `__file__`. (The hardcoded BASELINE/SPEC_FILES/`../files` layout below is
           src/knowsys/validate_semantic.py	# as a direct consequence of no longer deriving the KB root from __file__.)
           src/knowsys/validate_semantic.py	root from `__file__`. This function is soft on purpose: it backs two auxiliary,
+          src/knowsys/cli.py	# itself from $KB_ROOT — exactly the __file__-shaped implicit-root path this WP
+          src/knowsys/drift.py	derive the KB root from `__file__`."""
+          src/knowsys/provenance.py	derive the KB root from `__file__`."""
+          src/knowsys/query.py	# root from `__file__`. `kb_root` is supplied by the caller (§2.3 fan-out: one query
           EOF
           sort -u /tmp/file_dunder_allowlist.txt -o /tmp/file_dunder_allowlist.txt
 
