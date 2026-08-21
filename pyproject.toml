@@ -38,9 +38,9 @@ dev = ["pytest>=7"]
 # No hardcoded org name in code (kb-pr.yml requires it as a caller input for the same reason) —
 # but pyproject.toml is metadata read by PyPI/pip, not code that reasons about the KB relationship,
 # so a literal repo URL here is normal packaging practice, not a base-vs-KB coupling.
-Homepage = "https://github.com/know-your-system/know-your-system"
-Repository = "https://github.com/know-your-system/know-your-system"
-Changelog = "https://github.com/know-your-system/know-your-system/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/nam2504/know-your-system"
+Repository = "https://github.com/nam2504/know-your-system"
+Changelog = "https://github.com/nam2504/know-your-system/blob/main/CHANGELOG.md"
 
 [project.scripts]
 kb = "knowsys.cli:main"
