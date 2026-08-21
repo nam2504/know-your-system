@@ -1,0 +1,11 @@
+# The KB context the base's own semantic self-tests run inside.
+#
+# check_vocabulary() refuses to run without a resolvable KB (it must never report "0
+# vocabulary errors" when what actually happened is "I could not read the config"), so the
+# fixtures need *a* kb.yaml. This one deliberately declares NO `vocabulary:` and NO
+# `model:`: every dimension is unconstrained, which is the state the pre-existing fixtures
+# were written against. A case that needs constraints ships its own kb.yaml beside its
+# entities/ directory.
+apiVersion: 1
+name: base-selftest-context
+knowsys: ">=0.1,<0.2"

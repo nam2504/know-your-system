@@ -1,0 +1,9 @@
+id: api.search-products
+type: api
+title: Search/Query
+service: service.search-api
+method: GRPC
+path: /search.Search/Query
+external: false
+handler: SearchQueryHandler
+description: Full-text product search endpoint.

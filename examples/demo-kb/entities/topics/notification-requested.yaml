@@ -1,0 +1,7 @@
+id: topic.notification-requested
+type: topic
+title: notification-requested
+kind: pubsub
+topicName: shop.notification.requested
+key: customer_id
+description: Requests a customer notification to be sent.

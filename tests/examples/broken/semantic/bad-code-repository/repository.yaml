@@ -1,0 +1,5 @@
+# Support entity for this fixture: a real repository whose slug is "real".
+id: repository.real
+type: repository
+title: A real repository
+vcs: git

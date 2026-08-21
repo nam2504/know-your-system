@@ -1,0 +1,5 @@
+id: repository.shop-api
+type: repository
+title: Shop API monorepo
+vcs: git
+description: Shop API monorepo source repository.

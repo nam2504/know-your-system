@@ -1,0 +1,160 @@
+name: leak-check
+
+# This repo is PUBLIC. Base is upstream, the private KB is a consumer (SPEC §5.2, §8) — nothing of
+# the private corpus, its cluster/service inventory, or the people who worked on it may ever land
+# here. "Review the diff by eye" does not scale to a public repo with many contributors, so this
+# job is the actual gate: it greps every blob that has EVER existed in this repository's history,
+# not just the current worktree at HEAD. A leak committed once and later deleted is still a leak —
+# anyone can `git log -p` or `git cat-file` it back out — so scanning only the working tree would
+# pass green while the leak sits in history forever.
+#
+# 21/8 decision: the history this scans is the PUBLIC repo's own history, which by the time this
+# job runs anywhere is exactly ONE clean commit (the private refactor history stays in the private
+# archive; this file's semantics — "scan everything reachable, not just HEAD" — do not change, only
+# what "everything" happens to contain does). That makes the shallow-clone failure mode below the
+# most important thing this file gets right: `actions/checkout` defaults to `fetch-depth: 1`, and a
+# shallow, single-commit checkout of a repo that ALSO happens to have one real commit looks
+# identical to a shallow checkout that silently dropped history — the job would pass either way,
+# for two entirely different reasons, one of them a false green. `fetch-depth: 0` below removes the
+# ambiguity, and `.github/scripts/scan_blobs.sh` (shared by both jobs below, review round 2 S2)
+# fails loud instead of green when it enumerates zero blobs, or when it enumerates blobs it cannot
+# actually read (a partial/filtered clone can do that too — S1).
+#
+# Deny-list source: the internal workstream doc that scoped this WP — not linked here, and not
+# quoted here, on purpose. This file ships in a PUBLIC repo, and review round 2 (B1) caught this
+# file itself leaking one of its own banned terms in a comment and in a self-test canary. The rule
+# this file follows now: nothing on the deny-list, and no example of what it matches, appears in
+# cleartext anywhere below — only as the base64 blob in `.github/scripts/deny.b64`. One of the
+# banned terms is itself a piece of English internet slang for self-harm, which is one more reason
+# not to print the deny-list, or an instance of it, as plain, greppable text in a repo anyone can
+# read.
+#
+# Review round 3 (N4'): the deny-list blob used to be copied inline in three places (both jobs
+# here plus release.yml) — byte-identical on the day it was written, but a future edit to extend
+# the list in one copy and not the other two would make the release gate silently weaker than the
+# PR gate, with no job going red to say so. It now lives in exactly one file,
+# `.github/scripts/deny.b64`, and every call-site reads it from there.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  full-history-grep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Grep every blob in the full git history for internal vocabulary
+        run: |
+          set -euo pipefail
+
+          # Deny-list, extended regex, matched case-insensitively by scan_blobs.sh. Single source
+          # of truth: .github/scripts/deny.b64 (review round 3, N4' — used to be copied inline in
+          # three places). Base64-encoded so this file never contains the terms themselves, or the
+          # specific IP ranges, in cleartext. Word-bounded entries avoid false-positiving on this
+          # project's own package name. The RFC1918 entries mix full-octet matches (all four dotted
+          # numbers — a bare "10." would match ordinary version strings like "3.10.2") with one
+          # deliberate exception: 172.16/12 also gets a bare `172.(16-31).` PREFIX match (review
+          # round 3, S3), because that literal range is the one the contract names by name and a
+          # prefix is not a substring of any plausible version string the way "10." or "192.168."
+          # can be. Extend the deny-list at the source doc first, then regenerate deny.b64.
+          PATTERN="$(base64 -d < .github/scripts/deny.b64)"
+
+          echo "scanning every blob that ever existed in this repo's history (not just HEAD)..."
+          bash .github/scripts/scan_blobs.sh "$PATTERN"
+
+  self-test:
+    # Proves scan_blobs.sh itself still catches something, independent of this repo's own history
+    # being clean. Without this, a typo that turns the pattern into a no-op — or an edit to the
+    # shared script that stops iterating blobs correctly — would make `full-history-grep` pass for
+    # the wrong reason: "found nothing" and "checked nothing" produce the same green checkmark
+    # unless something asserts the checker can actually find something.
+    #
+    # Review round 2 (B1, S2): this job used to hand-roll its own copy of the scan loop with a
+    # cleartext canary string — both defeated the point (a public file ends up containing one of
+    # its own banned terms; a second, hand-copied loop can silently drift from the real one and
+    # stop meaning anything). Both are fixed the same way: call the identical script the real job
+    # calls, and build the canary from a base64 blob instead of writing it out.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          sparse-checkout: |
+            .github/scripts/scan_blobs.sh
+            .github/scripts/deny.b64
+          sparse-checkout-cone-mode: false
+
+      - name: Assert scan_blobs.sh fires on a known-bad canary buried in non-HEAD history
+        run: |
+          set -euo pipefail
+
+          # Same deny-list as the real job — single source, see full-history-grep (N4', review
+          # round 3) for why it's in .github/scripts/deny.b64 rather than copied inline here.
+          PATTERN="$(base64 -d < .github/scripts/deny.b64)"
+
+          # A canary that is ONE OF the banned terms, base64-encoded so it never appears in
+          # cleartext in this file either (B1: the previous version of this job wrote the term out
+          # directly and shipped it into a public repo — exactly the leak the deny-list exists to
+          # stop).
+          CANARY_B64='YWlrOHMtcHJvZA=='
+          CANARY="$(printf '%s' "$CANARY_B64" | base64 -d)"
+
+          SCAN_SCRIPT="$PWD/.github/scripts/scan_blobs.sh"
+
+          rm -rf /tmp/leak-check-selftest && mkdir -p /tmp/leak-check-selftest
+          cd /tmp/leak-check-selftest
+          git init -q
+          git config user.email test@example.invalid
+          git config user.name "leak-check self-test"
+
+          # Commit 1: contains the canary. Commit 2: canary removed, replaced with a filename that
+          # would previously have skipped scanning if scan_blobs.sh's skip-list ever grew to
+          # exclude workflow files themselves — proves scanning is not silently narrowed to a
+          # subset of extensions. Two commits, canary only in the FIRST: proves the scan looks at
+          # every blob ever committed, not only the file as it exists in the last commit — the
+          # exact property "full history, not just HEAD" depends on.
+          printf 'internal cluster: %s\n' "$CANARY" > secret.txt
+          printf 'internal cluster: %s\n' "$CANARY" > workflow-shaped.yml
+          git add secret.txt workflow-shaped.yml
+          git commit -q -m "commit with canary"
+          printf 'nothing to see here\n' > secret.txt
+          printf 'nothing to see here\n' > workflow-shaped.yml
+          git add secret.txt workflow-shaped.yml
+          git commit -q -m "canary removed"
+
+          # N4'' (review round 3): assert on the REASON scan_blobs.sh failed, not merely that it
+          # exited non-zero — it also exits 1 on "scanned 0 blobs" and "couldn't read a blob", and
+          # a regression that made this scratch repo produce 0 blobs would exit non-zero for the
+          # wrong reason and still read as "self-test passed".
+          dirty_output="$(bash "$SCAN_SCRIPT" "$PATTERN" 2>&1)" && dirty_exit=0 || dirty_exit=$?
+          echo "$dirty_output"
+          if [ "$dirty_exit" -eq 0 ]; then
+            echo "::error::self-test FAILED — scan_blobs.sh exited 0 against a repo with a known-bad canary buried in an earlier (non-HEAD) commit. The real scan cannot be trusted until this is fixed."
+            exit 1
+          fi
+          if ! printf '%s' "$dirty_output" | grep -q "leak in blob"; then
+            echo "::error::self-test FAILED — scan_blobs.sh exited non-zero, but NOT because it found the canary (no 'leak in blob' line in its output). It failed for some other reason (0 blobs scanned? read failure?) and a real regression in the canary detection would go unnoticed behind this false pass."
+            exit 1
+          fi
+          echo "self-test: ok — scan_blobs.sh correctly exits non-zero, and specifically because it found the canary, for a canary buried in non-HEAD history"
+
+          # Second half of the self-test: prove a genuinely clean scratch repo comes back exit 0,
+          # so this job is asserting "the scanner works", not just "the scanner always fails".
+          rm -rf /tmp/leak-check-selftest-clean && mkdir -p /tmp/leak-check-selftest-clean
+          cd /tmp/leak-check-selftest-clean
+          git init -q
+          git config user.email test@example.invalid
+          git config user.name "leak-check self-test"
+          printf 'nothing to see here, ever\n' > clean.txt
+          git add clean.txt
+          git commit -q -m "clean commit"
+
+          if ! bash "$SCAN_SCRIPT" "$PATTERN"; then
+            echo "::error::self-test FAILED — scan_blobs.sh exited non-zero against a repo with no deny-listed content at all. False positive in the scanner itself."
+            exit 1
+          fi
+          echo "self-test: ok — scan_blobs.sh correctly exits 0 for a clean scratch repo"

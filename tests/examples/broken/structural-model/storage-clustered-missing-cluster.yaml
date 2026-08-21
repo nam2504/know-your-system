@@ -1,0 +1,7 @@
+# BROKEN (structural), under model.storage_clustered_kinds: [relational].
+# A kind listed as clustered MUST name its cluster (the `then` branch).
+# Expected: validator "required".
+id: storage.clustered-without-cluster
+type: storage
+title: Clustered-kind storage with no cluster
+kind: relational

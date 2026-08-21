@@ -1,0 +1,7 @@
+id: metric.notification-backlog
+type: metric
+title: Notification backlog
+promql: max(notification_worker_queue_depth)
+unit: messages
+monitors: service.notification-worker
+description: Notifications waiting to be delivered.

@@ -1,0 +1,8 @@
+# BROKEN (structural), under model.storage_clustered_kinds: [relational].
+# `keyvalue` is not a clustered kind here, so a cluster on it was invented.
+# Expected: validator "not" (the `else` branch).
+id: storage.unclustered-with-invented-cluster
+type: storage
+title: Unclustered-kind storage given a cluster
+kind: keyvalue
+cluster: primary

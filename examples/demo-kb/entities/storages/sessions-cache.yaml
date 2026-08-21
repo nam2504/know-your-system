@@ -1,0 +1,6 @@
+id: storage.sessions-cache
+type: storage
+title: Sessions cache
+kind: keyvalue
+owner: owner.platform-team
+description: Short-lived key-value cache holding shopping sessions and carts.

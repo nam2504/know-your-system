@@ -1,0 +1,7 @@
+# BROKEN (structural): metric missing required `promql`.
+# Expected: validator "required".
+id: metric.no-promql
+type: metric
+title: Metric without a promql
+owner: owner.example-team
+unit: count

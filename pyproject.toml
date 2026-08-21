@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "knowsys"
+version = "0.1.0"
+description = "know-your-system — a portable, multi-user knowledge-base harness"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Documentation",
+    "Topic :: Software Development :: Documentation",
+]
+dependencies = [
+    # Pinned, not floated. validate_structural.py depends on behaviour specific to
+    # jsonschema 4.x-without-`referencing`: it flattens allOf itself and passes a
+    # RefResolver, because `unevaluatedProperties` annotation collection is
+    # unimplemented in this line. Upgrading to jsonschema >= 4.18 replaces
+    # RefResolver (deprecated) and changes that behaviour — re-read
+    # validate_structural.py's "Why we flatten allOf ourselves" note first.
+    "jsonschema==4.10.3",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.urls]
+# No hardcoded org name in code (kb-pr.yml requires it as a caller input for the same reason) —
+# but pyproject.toml is metadata read by PyPI/pip, not code that reasons about the KB relationship,
+# so a literal repo URL here is normal packaging practice, not a base-vs-KB coupling.
+Homepage = "https://github.com/know-your-system/know-your-system"
+Repository = "https://github.com/know-your-system/know-your-system"
+Changelog = "https://github.com/know-your-system/know-your-system/blob/main/CHANGELOG.md"
+
+[project.scripts]
+kb = "knowsys.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+knowsys = ["schema/*.json", "schema/*.ts", "templates/*"]

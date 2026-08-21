@@ -1,0 +1,7 @@
+id: external.email-provider
+type: external
+title: Email provider
+system: Transactional email provider
+protocol: http
+via: email-sdk
+description: Sends order confirmation and shipping emails to customers.

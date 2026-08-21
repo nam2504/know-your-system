@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Alert entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": [
+        "severity",
+        "metric",
+        "runbook"
+      ],
+      "properties": {
+        "type": {
+          "const": "alert"
+        },
+        "severity": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Alert severity. Free string here \u2014 severity scales differ per organisation and nothing in the base branches on the value; constrained by `vocabulary.alert_severity` in kb.yaml when the KB declares it (SPEC \u00a75.2)."
+        },
+        "metric": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Metric this alert fires on"
+        },
+        "runbook": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Runbook to follow when alert fires"
+        },
+        "expr": {
+          "type": "string",
+          "description": "Alert expression / threshold condition"
+        },
+        "threshold": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "description": "Threshold value"
+        },
+        "for": {
+          "type": "string",
+          "description": "How long condition must be true (e.g., 5m)"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

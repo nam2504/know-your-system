@@ -1,0 +1,7 @@
+id: metric.checkout-error-rate
+type: metric
+title: Checkout error rate
+promql: sum(rate(checkout_web_requests_total{status=~"5.."}[5m])) / sum(rate(checkout_web_requests_total[5m]))
+unit: ratio
+monitors: service.checkout-web
+description: Share of checkout page requests returning a server error.

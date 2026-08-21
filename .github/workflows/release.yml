@@ -1,0 +1,72 @@
+name: release
+
+# Builds sdist + wheel for a tagged release (SemVer, e.g. v0.1.0) and attaches them to the
+# matching GitHub Release. Deliberately does NOT publish to PyPI — that gate is one of the
+# "Quyết định để mở" in the internal workstream doc that scoped this WP and is not this workflow's
+# call to make (PyPI publish was explicitly decided AGAINST for 0.1.0, not merely deferred). Add a
+# `pypi-publish` job later, behind its own approval, if that decision changes.
+#
+# Review round 2 (N3): `build` used to have no dependency on leak-check, so a tag push could
+# publish a release artifact built from a history leak-check would have failed on. `build` now
+# `needs: leak-check` and runs the exact same shared scanner (`.github/scripts/scan_blobs.sh`) the
+# leak-check.yml workflow uses, so a release can never ship ahead of that gate. The deny-list itself
+# is read from `.github/scripts/deny.b64` (N4', review round 3) — the same single source
+# leak-check.yml's two jobs read, not a third inline copy.
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  leak-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Full-history leak scan (same gate as leak-check.yml)
+        run: |
+          set -euo pipefail
+          # Deny-list: single source .github/scripts/deny.b64 (N4', review round 3). Used to be
+          # copied inline here, byte-identical to leak-check.yml's copies on the day it was
+          # written — the failure mode this fixes: extend the list on a PR and this gate silently
+          # stays weaker, with no job going red to say so.
+          PATTERN="$(base64 -d < .github/scripts/deny.b64)"
+          bash .github/scripts/scan_blobs.sh "$PATTERN"
+
+  build:
+    needs: leak-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build backend
+        run: python3 -m pip install --upgrade build
+
+      - name: Build sdist + wheel
+        run: python3 -m build
+
+      - name: Sanity-install the built wheel in a clean venv
+        run: |
+          python3 -m venv /tmp/release-check
+          /tmp/release-check/bin/pip install dist/*.whl
+          /tmp/release-check/bin/kb --help
+
+      - name: Upload build artifacts to the GitHub Release
+        # Pinned by commit SHA, not the `v2` tag (N2, review round 2) — a mutable tag on a
+        # third-party action is a supply-chain foothold in a workflow that has `contents: write`.
+        # SHA resolved from softprops/action-gh-release's own `v2` tag at the time this was pinned;
+        # bump deliberately, don't float.
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: dist/*
+          generate_release_notes: true

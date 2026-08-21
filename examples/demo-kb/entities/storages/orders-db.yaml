@@ -1,0 +1,7 @@
+id: storage.orders-db
+type: storage
+title: Orders database
+kind: relational
+cluster: primary
+owner: owner.platform-team
+description: Relational database of record for orders, order items and payments.

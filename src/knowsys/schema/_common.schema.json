@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "_common.schema.json",
+  "title": "Common definitions for knowledge base entities",
+  "definitions": {
+    "entityType": {
+      "type": "string",
+      "enum": [
+        "architecture",
+        "service",
+        "flow",
+        "step",
+        "runbook",
+        "metric",
+        "alert",
+        "dashboard",
+        "topic",
+        "table",
+        "api",
+        "storage",
+        "external",
+        "repository",
+        "owner"
+      ]
+    },
+    "edgeRel": {
+      "type": "string",
+      "enum": [
+        "owns",
+        "depends-on",
+        "implements",
+        "contains",
+        "uses",
+        "emits",
+        "consumes",
+        "reads",
+        "writes",
+        "records",
+        "monitors",
+        "points-to",
+        "references",
+        "belongs-to",
+        "next"
+      ]
+    },
+    "canonicalId": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z0-9-]+(\\.[a-z0-9-]+)?$",
+      "description": "Canonical entity id: type.slug[.subsegment]"
+    },
+    "codeRef": {
+      "type": "object",
+      "required": [
+        "repository",
+        "file"
+      ],
+      "properties": {
+        "repository": {
+          "$ref": "_common.schema.json#/definitions/canonicalId"
+        },
+        "file": {
+          "type": "string",
+          "description": "Workspace-relative file path: the repository directory name followed by the path inside it (e.g. acme-platform/gateway/... or acme-services/orders/...). Resolved as join(workspace_root, file) by capture_provenance.py; its first segment must match the slug of code.repository."
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "endLine": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "commit": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "deploymentRef": {
+      "type": "object",
+      "description": "One rollout of a service. Holds only WHERE it runs and how big it is - never a values/config file path: those belong to the deployment topology the KB documents as its own entity.",
+      "required": [
+        "cluster",
+        "env",
+        "site"
+      ],
+      "properties": {
+        "cluster": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Target cluster. Free string here; constrained by `vocabulary.deployment_cluster` in kb.yaml when the KB declares it (SPEC \u00a75.2)."
+        },
+        "env": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Environment axis (e.g. dev, staging, prod). Constrained by `vocabulary.deployment_env` when declared."
+        },
+        "site": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which deployment system / location owns this rollout. Constrained by `vocabulary.deployment_site` when declared."
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "release": {
+          "type": "string",
+          "description": "Helm release / app name as deployed (may differ from the module directory name)"
+        },
+        "variant": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Set when this rollout is not the primary one for the cluster (e.g. canary, shard). Constrained by `vocabulary.deployment_variant` when declared."
+        },
+        "replicas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minReplicas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "module": {
+          "type": "string",
+          "description": "Module/directory name this rollout is built from, ONLY when it differs from the service entity's own module (e.g. sharded or renamed rollouts)."
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "baseEntity": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "title"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "_common.schema.json#/definitions/canonicalId"
+        },
+        "type": {
+          "$ref": "_common.schema.json#/definitions/entityType"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "owner": {
+          "$ref": "_common.schema.json#/definitions/canonicalId"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft",
+            "active",
+            "deprecated",
+            "archived"
+          ],
+          "default": "active"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "code": {
+          "$ref": "_common.schema.json#/definitions/codeRef"
+        },
+        "todo": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

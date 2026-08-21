@@ -1,0 +1,10 @@
+# BROKEN (semantic): `metrics:` points at a metric that does not exist.
+# This used to pass: `metrics` was absent from build_index.REFERENCE_FIELDS, so it
+# emitted no edge and its targets were never dangling-ref checked.
+id: dashboard.example
+type: dashboard
+title: Example dashboard with a ghost metric
+owner: owner.example-team
+uid: example-dash
+metrics:
+  - metric.ghost

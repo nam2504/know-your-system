@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Table entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": [
+        "storage",
+        "tableName"
+      ],
+      "properties": {
+        "type": {
+          "const": "table"
+        },
+        "storage": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Storage this table belongs to"
+        },
+        "tableName": {
+          "type": "string",
+          "description": "Full table name as the storage engine spells it, including any namespace/schema qualifier."
+        },
+        "columnFamilies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Column families, for column-family stores that have them."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Column names"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+id: service.notification-worker
+type: service
+title: Notification worker
+owner: owner.payments-team
+kind: worker
+serviceName: notification_worker
+description: Sends order and shipping notifications to customers.
+dependsOn:
+- external.email-provider
+consumes:
+- topic.payment-settled
+- topic.notification-requested
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 2

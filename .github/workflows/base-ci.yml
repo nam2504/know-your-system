@@ -1,0 +1,114 @@
+name: base-ci
+
+# Base self-test: proves the validators reject bad input, and still say "ok" on a
+# valid fixture. Runs on every push/PR to the base repo. Needs no corpus — see
+# docs/SPEC-multiuser.md §6 ("`kb check` is the corpus gate ... not the base's
+# self-test") and tests/ (pytest, kb-harness/tests/**).
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package (editable) + pytest
+        run: python3 -m pip install -e . pytest
+
+      - name: Run base self-test (no corpus)
+        run: pytest tests/ -v
+
+  # WP-9 (17/8): plugin/tests/test_plugin.sh (WP-5's own case matrix for locate_kb.sh /
+  # kb_first_hook.sh) existed but was never wired into CI — a regression there shipped
+  # silently. Exception, per WP-9's ownership note: this WP owns only kb-pr.yml,
+  # templates/CODEOWNERS and the doctor extension, but is explicitly allowed to touch
+  # base-ci.yml for this one wiring.
+  plugin-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package (editable) — needed for `kb` on PATH
+        run: python3 -m pip install -e .
+
+      - name: Run plugin case matrix (locate_kb.sh, kb_first_hook.sh)
+        run: bash plugin/tests/test_plugin.sh
+
+  # NOT required-for-merge yet — see the step below for why. Once WP-2 lands fully,
+  # this job's DoD is to go green and then be added to branch protection; until then
+  # treat a red `grep-gates` as informational, but do not silence it (see the step).
+  grep-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # SPEC-multiuser.md §9 row 2.1: "no module reads KB root from `__file__`" —
+      # spelled out there as "grep gate in CI over src/knowsys/**". This is that gate.
+      #
+      # The check must be as wide as the rule: `__file__` alone, not just the
+      # `os.path.abspath(__file__)` spelling — `Path(__file__).parent` or a bare
+      # `os.path.dirname(__file__)` reads the KB root just as much and must also fire.
+      #
+      # Every current `__file__` occurrence under src/knowsys/ is *prose* (a comment or
+      # docstring explaining SPEC §2.1, written while WP-2 replaced the real reads with
+      # resolve_kb()) — a blunt "grep and fail on any hit" would go red today for
+      # nothing wrong (SPEC §9 question 2). So hits are checked against an explicit,
+      # by-hand-reviewed allowlist, NOT a generic "skip comment/docstring lines"
+      # pattern — a comment can lie and a docstring can wrap real code, so each entry
+      # below was read, not pattern-matched. A NEW hit not on this list — including a
+      # real `Path(__file__).parent` regression — fails the build and must be
+      # justified by editing this list, by hand, again.
+      #
+      # Anchored on CONTENT (`path<TAB>stripped line`), not `path:line`: a line-number
+      # allowlist is a fixture that breaks on every unrelated edit above the prose (an
+      # inserted import bumps every line below it) — that is exactly the false-red that
+      # gets a gate silenced or the allowlist rubber-stamped without reading it. Content
+      # stays stable across such edits and still catches a genuinely new `__file__` use.
+      #
+      # DoD for WP-2: this job is green using resolve_kb() everywhere, not by growing
+      # the allowlist to cover a real KB-root read.
+      - name: No module reads KB root from __file__ (SPEC §9 row 2.1)
+        run: |
+          cat > /tmp/file_dunder_allowlist.txt <<'EOF'
+          src/knowsys/discover.py	root from `__file__`; once the base is installed into site-packages, `__file__` says
+          src/knowsys/drift.py	$KB_ROOT (it is checked before __file__ ever was) — no module here may derive the KB
+          src/knowsys/drift.py	root from `__file__`."""
+          src/knowsys/index.py	entry point; no module here may derive the KB root from `__file__`."""
+          src/knowsys/manifest.py	entry point; no module here may derive the KB root from `__file__`."""
+          src/knowsys/provenance.py	derive the KB root from `__file__`. This also fixes the known gap where this
+          src/knowsys/query.py	# root from `__file__`.
+          src/knowsys/spec_drift.py	# root from `__file__`. (The hardcoded BASELINE/SPEC_FILES/`../files` layout below is
+          src/knowsys/validate_semantic.py	# as a direct consequence of no longer deriving the KB root from __file__.)
+          src/knowsys/validate_semantic.py	root from `__file__`. This function is soft on purpose: it backs two auxiliary,
+          EOF
+          sort -u /tmp/file_dunder_allowlist.txt -o /tmp/file_dunder_allowlist.txt
+
+          grep -rn "__file__" src/knowsys/*.py | awk -F: '{
+              path = $1
+              content = $0
+              sub(/^[^:]*:[0-9]+:/, "", content)
+              gsub(/^[ \t]+|[ \t]+$/, "", content)
+              gsub(/[ \t]+/, " ", content)
+              print path "\t" content
+            }' | sort -u > /tmp/file_dunder_hits.txt
+
+          new=$(comm -23 /tmp/file_dunder_hits.txt /tmp/file_dunder_allowlist.txt)
+          if [ -n "$new" ]; then
+            echo "::error::__file__ used outside the allowlist below — likely a KB-root read (SPEC §2.1). Use resolve_kb()."
+            echo "$new"
+            echo "--- full context ---"
+            grep -rn "__file__" src/knowsys/*.py
+            exit 1
+          fi
+          echo "ok — every __file__ occurrence under src/knowsys/ is on the reviewed allowlist"

@@ -1,0 +1,30 @@
+__pycache__/
+*.pyc
+generated/
+
+# Build artifacts — `pip install -e .` / `pip wheel` sinh ra ngay trong repo.
+build/
+dist/
+*.egg-info/
+.venv/
+
+# Never publish the private corpus, even if someone copies it in by accident.
+entities/
+!examples/**/entities/
+!tests/**/entities/
+# docs/ holds private KB narrative if someone copies the corpus in — stay excluded by default.
+# The base's OWN spec is public and must be tracked, so re-include it explicitly.
+# (Must be `docs/*`, not `docs/`: git cannot re-include a file under an excluded directory.)
+docs/*
+!docs/SPEC-multiuser.md
+# The spec was split into docs/spec/ (2026-08-17). Re-include the DIRECTORY, not the files:
+# `!docs/spec/**` alone would never be evaluated, because `docs/*` already excluded the dir
+# and git does not descend into an excluded directory.
+!docs/spec/
+provenance.json
+eval/questions.yaml
+eval/eval_results.json
+MANIFEST.md
+PROGRESS.md
+BACKLOG.md
+CLAUDE.md

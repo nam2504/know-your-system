@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Flow entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["service", "steps"],
+      "properties": {
+        "type": {
+          "const": "flow"
+        },
+        "service": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Service this flow runs in"
+        },
+        "entryPoint": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "API that triggers this flow"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Other flows this flow references (e.g., calls)"
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "step.schema.json"
+          },
+          "description": "Inline step definitions"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# BROKEN (semantic): code.repository points at a repository entity that does not exist.
+# Structural validation passes (the ref is a well-formed canonicalId), so only
+# validate_semantic.py can catch it — rule "code_repository_ref" (exit 1).
+id: service.ghost-repo
+type: service
+title: Service whose code.repository does not exist
+owner: owner.example-team
+kind: grpc
+serviceName: ghost-repo
+code:
+  repository: repository.ghost
+  file: real/src/main/java/Example.java
+  line: 1

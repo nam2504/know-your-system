@@ -1,0 +1,33 @@
+id: flow.order-fulfilment
+type: flow
+title: Order fulfilment flow
+service: service.inventory-worker
+description: How a paid order reserves stock, is dispatched and notified.
+steps:
+- id: s1
+  title: Consume order-placed
+  description: The inventory worker picks up the newly placed order.
+  consumes:
+  - topic.order-placed
+  next: s2
+- id: s2
+  title: Reserve stock
+  description: Available stock is decremented and reserved for the order.
+  writes:
+  - table.inventory
+  emits:
+  - topic.inventory-reserved
+  next: s3
+- id: s3
+  title: Book the shipment
+  description: A parcel is booked with the shipping provider.
+  uses:
+  - external.shipping-provider
+  next: s4
+- id: s4
+  title: Notify the customer
+  description: A shipping notification is requested for the customer.
+  uses:
+  - service.notification-worker
+  emits:
+  - topic.notification-requested

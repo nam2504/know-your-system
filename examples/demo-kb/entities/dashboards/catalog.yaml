@@ -1,0 +1,8 @@
+id: dashboard.catalog
+type: dashboard
+title: Catalog and inventory
+uid: demo-catalog
+metrics:
+- metric.catalog-qps
+- metric.inventory-lag
+description: Catalog traffic and stock reservation lag.

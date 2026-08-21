@@ -1,0 +1,9 @@
+id: api.list-products
+type: api
+title: GET /products
+service: service.catalog-api
+method: GET
+path: /products
+external: true
+handler: ListProductsHandler
+description: Lists catalog products by category.

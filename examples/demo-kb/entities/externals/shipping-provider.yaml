@@ -1,0 +1,7 @@
+id: external.shipping-provider
+type: external
+title: Shipping provider
+system: Parcel shipping provider
+protocol: http
+via: shipping-sdk
+description: Books parcels and returns tracking numbers for dispatched orders.

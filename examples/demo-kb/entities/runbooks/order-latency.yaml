@@ -1,0 +1,6 @@
+id: runbook.order-latency
+type: runbook
+title: Order API latency runbook
+references: service.order-api
+description: 'Triage slow order placement: check database contention on the orders
+  database, then the payment gateway timeout budget, then pod saturation.'

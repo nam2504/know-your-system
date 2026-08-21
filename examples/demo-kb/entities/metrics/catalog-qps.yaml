@@ -1,0 +1,7 @@
+id: metric.catalog-qps
+type: metric
+title: Catalog API throughput
+promql: sum(rate(catalog_api_requests_total[1m]))
+unit: requests-per-second
+monitors: service.catalog-api
+description: Request rate served by the catalog API.

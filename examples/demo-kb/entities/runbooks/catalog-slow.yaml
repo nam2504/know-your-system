@@ -1,0 +1,6 @@
+id: runbook.catalog-slow
+type: runbook
+title: Catalog degradation runbook
+references: service.catalog-api
+description: 'Investigate a catalog traffic drop: search index health, upstream storefront
+  errors, and cache hit ratio.'

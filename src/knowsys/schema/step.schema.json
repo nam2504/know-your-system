@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Step entity (inline in flow or standalone)",
+  "type": "object",
+  "required": ["id", "title"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^s[0-9]+$",
+      "description": "Local step id (s1, s2, ...) when inline; expanded to step.flowslug.s1 by normalizer"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "uses": {
+      "type": "array",
+      "items": {
+        "$ref": "_common.schema.json#/definitions/canonicalId"
+      },
+      "description": "Services/APIs/externals this step uses"
+    },
+    "reads": {
+      "type": "array",
+      "items": {
+        "$ref": "_common.schema.json#/definitions/canonicalId"
+      },
+      "description": "Storage/tables this step reads"
+    },
+    "writes": {
+      "type": "array",
+      "items": {
+        "$ref": "_common.schema.json#/definitions/canonicalId"
+      },
+      "description": "Storage/tables this step writes"
+    },
+    "emits": {
+      "type": "array",
+      "items": {
+        "$ref": "_common.schema.json#/definitions/canonicalId"
+      },
+      "description": "Topics this step emits to"
+    },
+    "consumes": {
+      "type": "array",
+      "items": {
+        "$ref": "_common.schema.json#/definitions/canonicalId"
+      },
+      "description": "Topics this step consumes from"
+    },
+    "next": {
+      "type": "string",
+      "description": "Next step id (local, e.g. s2)"
+    },
+    "loop": {
+      "type": "boolean",
+      "description": "True if next points back to an earlier step (marks intentional cycle)"
+    },
+    "code": {
+      "$ref": "_common.schema.json#/definitions/codeRef"
+    }
+  },
+  "additionalProperties": false
+}

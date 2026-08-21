@@ -1,0 +1,8 @@
+id: metric.order-latency
+type: metric
+title: Order API latency
+promql: histogram_quantile(0.99, sum(rate(order_api_request_duration_seconds_bucket[5m]))
+  by (le))
+unit: seconds
+monitors: service.order-api
+description: p99 latency of the order API request handler.

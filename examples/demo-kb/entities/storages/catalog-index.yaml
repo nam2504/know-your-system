@@ -1,0 +1,6 @@
+id: storage.catalog-index
+type: storage
+title: Catalog search index
+kind: search
+owner: owner.platform-team
+description: Full-text search index over the product catalog.

@@ -1,0 +1,9 @@
+id: api.create-order
+type: api
+title: POST /orders
+service: service.order-api
+method: POST
+path: /orders
+external: true
+handler: CreateOrderHandler
+description: Places a new order for the current cart.

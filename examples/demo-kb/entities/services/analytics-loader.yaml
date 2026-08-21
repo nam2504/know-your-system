@@ -1,0 +1,19 @@
+id: service.analytics-loader
+type: service
+title: Analytics loader
+owner: owner.data-team
+kind: worker
+serviceName: analytics_loader
+description: Loads archived shop events into the analytics warehouse.
+dependsOn:
+- storage.events-archive
+- storage.analytics-warehouse
+consumes:
+- topic.payment-settled
+writes:
+- table.daily-revenue
+deployments:
+- cluster: prod
+  env: prod
+  site: dc
+  replicas: 1

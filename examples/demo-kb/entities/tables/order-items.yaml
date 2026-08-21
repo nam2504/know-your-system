@@ -1,0 +1,11 @@
+id: table.order-items
+type: table
+title: order_items
+storage: storage.orders-db
+tableName: shop.order_items
+columns:
+- order_id
+- product_id
+- quantity
+- unit_price
+description: Line items belonging to an order.

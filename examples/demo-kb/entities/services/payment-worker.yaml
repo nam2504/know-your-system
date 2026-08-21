@@ -1,0 +1,21 @@
+id: service.payment-worker
+type: service
+title: Payment worker
+owner: owner.payments-team
+kind: worker
+serviceName: payment_worker
+description: Charges the payment gateway for placed orders and records settlements.
+dependsOn:
+- external.payment-gateway
+- storage.orders-db
+consumes:
+- topic.order-placed
+emits:
+- topic.payment-settled
+writes:
+- table.payments
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 4

@@ -1,0 +1,7 @@
+# Pinned, not floated. tools/validate_structural.py depends on behaviour specific to
+# jsonschema 4.x-without-`referencing`: it flattens allOf itself and passes a RefResolver,
+# because `unevaluatedProperties` annotation collection is unimplemented in this line.
+# Upgrading to jsonschema >= 4.18 replaces RefResolver (deprecated) and changes that
+# behaviour — re-read validate_structural.py's "Why we flatten allOf ourselves" note first.
+jsonschema==4.10.3
+PyYAML>=6.0

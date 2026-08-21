@@ -1,0 +1,8 @@
+id: topic.inventory-reserved
+type: topic
+title: inventory-reserved
+kind: kafka
+topicName: shop.inventory.reserved
+key: product_id
+partitions: 3
+description: Published when stock has been reserved for an order.

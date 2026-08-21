@@ -1,0 +1,6 @@
+id: runbook.notification-backlog
+type: runbook
+title: Notification backlog runbook
+references: service.notification-worker
+description: 'Drain the notification queue: verify the email provider quota and restart
+  stuck delivery consumers.'

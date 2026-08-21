@@ -1,0 +1,10 @@
+# BROKEN (semantic): `kind: batch` is not in this KB's vocabulary.service_kind.
+# The structural layer types `kind` as a free string on purpose (SPEC §5.2) — the base
+# ships generic — so the ONLY thing that can reject this is check_vocabulary().
+# A declared dimension is CLOSED: exactly as strict as the enum it replaced.
+id: service.wrong-kind
+type: service
+title: Service with a kind outside the declared vocabulary
+owner: owner.example-team
+kind: batch
+serviceName: wrong_kind

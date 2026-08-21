@@ -1,0 +1,13 @@
+# BROKEN (semantic): code.repository is real, but code.file starts with a different repo
+# directory. Paths are workspace-relative, so provenance would resolve/hash a file in the
+# wrong repo (or mark it orphaned). validate_semantic.py must report "code_repository_ref".
+id: service.bad-prefix
+type: service
+title: Service whose code.file prefix disagrees with code.repository
+owner: owner.example-team
+kind: grpc
+serviceName: bad-prefix
+code:
+  repository: repository.real
+  file: some-other-repo/src/main/java/Example.java
+  line: 1

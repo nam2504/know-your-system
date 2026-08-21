@@ -1,0 +1,10 @@
+id: alert.order-latency-high
+type: alert
+title: Order API latency high
+severity: page
+metric: metric.order-latency
+runbook: runbook.order-latency
+expr: order_api_p99_latency_seconds > 1.5
+threshold: 1.5
+for: 5m
+description: The order API is slow enough that checkout is visibly degraded.

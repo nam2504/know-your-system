@@ -1,0 +1,5 @@
+id: dashboard.dup-b
+type: dashboard
+title: Duplicate uid dashboard B
+owner: owner.example-team
+uid: dup-uid

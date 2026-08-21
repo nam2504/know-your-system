@@ -1,0 +1,10 @@
+id: alert.inventory-lag
+type: alert
+title: Inventory worker lagging
+severity: warning
+metric: metric.inventory-lag
+runbook: runbook.inventory-lag
+expr: inventory_consumer_lag > 10000
+threshold: 10000
+for: 15m
+description: Stock reservations are falling behind order events.

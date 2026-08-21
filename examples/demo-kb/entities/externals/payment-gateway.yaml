@@ -1,0 +1,7 @@
+id: external.payment-gateway
+type: external
+title: Payment gateway
+system: Card payment gateway
+protocol: http
+via: gateway-sdk
+description: Third-party card payment gateway that authorises and captures charges.

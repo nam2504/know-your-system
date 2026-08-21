@@ -1,0 +1,9 @@
+# BROKEN (structural): unknown property `bogus` (property closure must reject it).
+# Expected: validator "additionalProperties" (effective merged schema is closed).
+id: service.extra-field
+type: service
+title: Service with an unknown field
+owner: owner.example-team
+kind: http
+serviceName: extra_field
+bogus: this field is not in the service schema

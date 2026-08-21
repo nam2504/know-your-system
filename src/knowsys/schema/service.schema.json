@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Service entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": [
+        "owner",
+        "kind",
+        "serviceName"
+      ],
+      "properties": {
+        "type": {
+          "const": "service"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Service runtime kind (e.g. http, grpc, worker). Free string here; constrained by `vocabulary.service_kind` in kb.yaml when the KB declares it (SPEC \u00a75.2)."
+        },
+        "serviceName": {
+          "type": "string",
+          "description": "The service's own runtime name, exactly as the code declares it (registration/annotation value), not a prettified label."
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Services, storages, and externals this service depends on"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Storage/tables/topics this service reads"
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Storage/tables this service writes"
+        },
+        "emits": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Topics this service emits to"
+        },
+        "consumes": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Topics this service consumes from"
+        },
+        "deployments": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/deploymentRef"
+          },
+          "description": "Where this service actually runs: one entry per cluster x env x variant. Plain data, not an edge."
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

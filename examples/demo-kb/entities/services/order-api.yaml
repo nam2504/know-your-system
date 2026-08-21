@@ -1,0 +1,28 @@
+id: service.order-api
+type: service
+title: Order API
+owner: owner.platform-team
+kind: http
+serviceName: order_api
+description: Accepts, validates and cancels customer orders; the entry point of checkout.
+dependsOn:
+- storage.orders-db
+- service.inventory-worker
+- external.payment-gateway
+reads:
+- table.inventory
+writes:
+- table.orders
+- table.order-items
+emits:
+- topic.order-placed
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 6
+- cluster: staging
+  env: dev
+  site: cloud
+  replicas: 1
+  variant: canary

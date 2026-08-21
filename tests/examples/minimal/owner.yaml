@@ -1,0 +1,6 @@
+id: owner.example-team
+type: owner
+title: Example team
+description: Minimal valid owner entity — positive fixture for structural validation.
+status: active
+tags: [example]

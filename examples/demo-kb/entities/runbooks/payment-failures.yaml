@@ -1,0 +1,6 @@
+id: runbook.payment-failures
+type: runbook
+title: Payment failure runbook
+references: service.payment-worker
+description: 'Triage failing charges: confirm gateway status, inspect recent payments
+  rows, and decide whether to pause the payment worker.'

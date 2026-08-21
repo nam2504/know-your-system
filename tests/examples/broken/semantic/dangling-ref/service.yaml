@@ -1,0 +1,10 @@
+# BROKEN (semantic): dependsOn points at an id that does not exist in the set.
+# build_index.py must report a "dangling reference to 'service.ghost'" error (exit 1).
+id: service.caller
+type: service
+title: Service with a dangling dependency
+owner: owner.example-team
+kind: http
+serviceName: caller
+dependsOn:
+  - service.ghost

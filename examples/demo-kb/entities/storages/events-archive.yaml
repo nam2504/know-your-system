@@ -1,0 +1,6 @@
+id: storage.events-archive
+type: storage
+title: Event archive
+kind: objectstore
+owner: owner.data-team
+description: Object storage holding the raw archive of every published shop event.

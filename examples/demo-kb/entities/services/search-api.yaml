@@ -1,0 +1,14 @@
+id: service.search-api
+type: service
+title: Search API
+owner: owner.platform-team
+kind: grpc
+serviceName: search_api
+description: Full-text product search over the catalog index.
+dependsOn:
+- storage.catalog-index
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 2

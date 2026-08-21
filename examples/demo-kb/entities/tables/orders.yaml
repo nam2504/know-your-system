@@ -1,0 +1,12 @@
+id: table.orders
+type: table
+title: orders
+storage: storage.orders-db
+tableName: shop.orders
+columns:
+- order_id
+- customer_id
+- status
+- total_amount
+- created_at
+description: One row per placed order, with its lifecycle status.

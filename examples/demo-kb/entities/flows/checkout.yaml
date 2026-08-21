@@ -1,0 +1,46 @@
+id: flow.checkout
+type: flow
+title: Checkout flow
+service: service.order-api
+entryPoint: api.create-order
+description: What happens between a customer submitting checkout and the order being
+  paid.
+steps:
+- id: s1
+  title: Accept checkout submission
+  description: The storefront posts the cart to the checkout endpoint.
+  uses:
+  - api.checkout
+  - service.checkout-web
+  next: s2
+- id: s2
+  title: Validate cart and stock
+  description: The order API checks stock levels before accepting the order.
+  uses:
+  - service.order-api
+  reads:
+  - table.inventory
+  next: s3
+- id: s3
+  title: Persist the order
+  description: Order and order item rows are written in one transaction.
+  writes:
+  - table.orders
+  - table.order-items
+  next: s4
+- id: s4
+  title: Publish order-placed
+  description: The accepted order is announced to downstream consumers.
+  emits:
+  - topic.order-placed
+  next: s5
+- id: s5
+  title: Charge the customer
+  description: The payment worker charges the gateway and records the payment.
+  uses:
+  - service.payment-worker
+  - external.payment-gateway
+  writes:
+  - table.payments
+  emits:
+  - topic.payment-settled

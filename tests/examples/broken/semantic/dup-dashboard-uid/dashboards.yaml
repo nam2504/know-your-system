@@ -1,0 +1,8 @@
+# BROKEN (semantic): this dashboard shares uid "dup-uid" with dashboard-b.yaml.
+# build_index.py passes (no dangling refs); validate_semantic.py must report a
+# uid_uniqueness error (exit 1).
+id: dashboard.dup-a
+type: dashboard
+title: Duplicate uid dashboard A
+owner: owner.example-team
+uid: dup-uid

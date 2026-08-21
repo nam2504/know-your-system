@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Owner entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["title"],
+      "properties": {
+        "type": {
+          "const": "owner"
+        },
+        "title": {
+          "type": "string",
+          "description": "Team/owner name"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

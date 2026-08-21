@@ -1,0 +1,8 @@
+{
+  "name": "know-your-system",
+  "description": "Query a knowsys knowledge base before re-reading source, and trust it only when the code-drift status says it is fresh.",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "keywords": ["knowledge-base", "knowsys", "code-drift", "retrieval"],
+  "hooks": "./hooks/hooks.json"
+}

@@ -1,0 +1,16 @@
+apiVersion: 1
+name: __KB_NAME__
+knowsys: ">=0.1,<0.2"
+
+# repos:            # required once any entity carries a code: ref (SPEC §1.1, §3.1)
+#   my-repo:
+#     remote: "https://example.com/my-repo"
+#     default_rev: main
+
+# vocabulary:        # optional; absent dimension = unconstrained (SPEC §5.2)
+#   service_kind: [http, grpc, worker]
+
+# eval:               # optional; gates `kb eval`. Absent = eval skipped
+#   recall_at_k: 0.35
+#   recall_1hop: 0.75
+#   k: 8

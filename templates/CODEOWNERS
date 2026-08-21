@@ -1,0 +1,55 @@
+# CODEOWNERS template for a knowsys KB (SPEC-multiuser.md §6, §7).
+#
+# This is NOT copied automatically by `kb init` (that scaffold is
+# `src/knowsys/templates/`, owned by config/discover/init — a KB's runtime skeleton).
+# This file is a starting point for a KB's *review* policy: copy it to
+# `.github/CODEOWNERS` (or `CODEOWNERS` at the repo root — GitHub reads either) in the
+# downstream KB repo and fill in the teams.
+#
+# GitHub CODEOWNERS semantics: patterns are matched top-to-bottom, LAST match wins. Put
+# the most general rule first and the most specific rule last, same as `.gitignore` in
+# reverse.
+#
+# One line per entity type (SPEC-multiuser.md §5, `entityType` enum — the base's
+# ONLY closed enum for "what kind of thing", kept generic on purpose; see §5.1). Add or
+# remove lines to match the types this KB actually uses; an unused line is harmless, a
+# missing one just means "no required reviewer" for that type.
+#
+# ⚠️ GitHub does NOT validate CODEOWNERS paths against the tree: a pattern matching zero
+# files silently assigns zero reviewers, with no warning anywhere. `entityType` (§5) is a
+# type name, not a directory name — real KBs commonly pluralise or alias it
+# (`entities/service/` vs `entities/services/` vs a domain word like `entities/kafka/`
+# standing in for `topic`). The patterns below therefore glob BOTH the bare type and a
+# trailing `s`; if your KB uses a different directory name entirely, add a line for it —
+# do not assume the type name below is the folder name on disk. Verify with:
+#   for p in $(grep -oE '^/entities/[^ ]+' .github/CODEOWNERS); do
+#     ls -d "${p#/}" >/dev/null 2>&1 && echo "ok    $p" || echo "NO MATCH  $p"
+#   done
+
+# Config and provenance — usually the KB's maintainers, not a single-type owner.
+/kb.yaml                    @your-org/kb-maintainers
+/kb.local.yaml               @your-org/kb-maintainers
+/provenance/                 @your-org/kb-maintainers
+
+# Entities, by type (entities/<type>/**.yaml — SPEC §7 fixed path; glob covers the
+# singular AND plural directory name since GitHub will not tell you which one is real).
+/entities/architecture*/     @your-org/architecture-owners
+/entities/service*/          @your-org/service-owners
+/entities/flow*/             @your-org/service-owners
+/entities/step*/             @your-org/service-owners
+/entities/runbook*/          @your-org/oncall
+/entities/metric*/           @your-org/observability-owners
+/entities/alert*/            @your-org/oncall
+/entities/dashboard*/        @your-org/observability-owners
+/entities/topic*/            @your-org/messaging-owners
+/entities/kafka*/            @your-org/messaging-owners
+/entities/table*/            @your-org/data-owners
+/entities/api*/               @your-org/service-owners
+/entities/storage*/          @your-org/data-owners
+/entities/external*/         @your-org/kb-maintainers
+/entities/repository*/       @your-org/kb-maintainers
+/entities/repositories/      @your-org/kb-maintainers
+/entities/owner*/            @your-org/kb-maintainers
+
+# CI itself — whoever maintains the check, not a content owner.
+/.github/                    @your-org/kb-maintainers

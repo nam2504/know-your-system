@@ -1,0 +1,5 @@
+id: repository.shop-workers
+type: repository
+title: Shop background workers
+vcs: git
+description: Shop background workers source repository.

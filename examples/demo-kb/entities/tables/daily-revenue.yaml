@@ -1,0 +1,10 @@
+id: table.daily-revenue
+type: table
+title: daily_revenue
+storage: storage.analytics-warehouse
+tableName: analytics.daily_revenue
+columns:
+- day
+- revenue
+- orders
+description: Daily aggregated revenue used by the finance report.

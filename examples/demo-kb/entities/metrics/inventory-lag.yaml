@@ -1,0 +1,7 @@
+id: metric.inventory-lag
+type: metric
+title: Inventory consumer lag
+promql: max(inventory_worker_consumer_lag_messages)
+unit: messages
+monitors: service.inventory-worker
+description: Backlog of order events the inventory worker has not consumed.

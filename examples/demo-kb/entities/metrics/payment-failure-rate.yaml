@@ -1,0 +1,7 @@
+id: metric.payment-failure-rate
+type: metric
+title: Payment failure rate
+promql: sum(rate(payment_worker_charges_total{result="failed"}[5m])) / sum(rate(payment_worker_charges_total[5m]))
+unit: ratio
+monitors: service.payment-worker
+description: Share of gateway charges that fail.

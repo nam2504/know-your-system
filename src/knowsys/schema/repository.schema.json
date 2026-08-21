@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Repository entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["vcs"],
+      "properties": {
+        "type": {
+          "const": "repository"
+        },
+        "vcs": {
+          "type": "string",
+          "enum": ["git", "svn"],
+          "description": "Version control system"
+        },
+        "title": {
+          "type": "string",
+          "description": "Repository display name"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

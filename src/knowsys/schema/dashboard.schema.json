@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Dashboard entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["uid"],
+      "properties": {
+        "type": {
+          "const": "dashboard"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Grafana dashboard UID"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "_common.schema.json#/definitions/canonicalId"
+          },
+          "description": "Metrics displayed on this dashboard"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

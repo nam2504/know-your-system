@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "storage.schema.json",
+  "title": "Storage entity",
+  "definitions": {
+    "clusteredKinds": {
+      "$comment": "SPEC §5.4 — the ONLY parameterised point in the shipped schemas. `enum` is filled at load time from `kb.yaml -> model.storage_clustered_kinds`; it ships EMPTY on purpose. An empty enum matches nothing, so the `if` below never fires and the `else` branch forbids `cluster` on every storage: a KB that has not declared its clustered kinds fails CLOSED, it does not skip the conditional. Injection point: store['storage.schema.json']['definitions']['clusteredKinds']['enum'] = list(kinds).",
+      "enum": []
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "type": {
+          "const": "storage"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Storage backend type. Free string here; constrained by `vocabulary.storage_kind` in kb.yaml when the KB declares it (SPEC §5.2)."
+        },
+        "cluster": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Which cluster of that backend holds this store. Required for the kinds listed in `model.storage_clustered_kinds`, forbidden for every other kind, so a backend that has no cluster never gets an invented one (SPEC §5.3). Values constrained by `vocabulary.storage_cluster` when declared."
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    {
+      "if": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "$ref": "storage.schema.json#/definitions/clusteredKinds"
+          }
+        }
+      },
+      "then": {
+        "required": ["cluster"]
+      },
+      "else": {
+        "not": {
+          "required": ["cluster"]
+        }
+      }
+    }
+  ]
+}

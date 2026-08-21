@@ -1,0 +1,10 @@
+id: alert.catalog-slow
+type: alert
+title: Catalog API degraded
+severity: info
+metric: metric.catalog-qps
+runbook: runbook.catalog-slow
+expr: catalog_api_qps < 5
+threshold: 5
+for: 30m
+description: Catalog traffic has dropped far below its normal level.

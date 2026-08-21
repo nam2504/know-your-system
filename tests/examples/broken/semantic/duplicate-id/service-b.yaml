@@ -1,0 +1,7 @@
+# BROKEN (semantic): duplicate of service-a.yaml's id.
+id: service.example
+type: service
+title: Example service (second definition, silently wins today)
+owner: owner.example-team
+kind: grpc
+serviceName: example_service_grpc

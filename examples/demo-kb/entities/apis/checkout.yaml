@@ -1,0 +1,9 @@
+id: api.checkout
+type: api
+title: POST /checkout
+service: service.checkout-web
+method: POST
+path: /checkout
+external: true
+handler: CheckoutHandler
+description: Storefront checkout submission.

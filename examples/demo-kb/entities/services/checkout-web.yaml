@@ -1,0 +1,16 @@
+id: service.checkout-web
+type: service
+title: Checkout web
+owner: owner.platform-team
+kind: http
+serviceName: checkout_web
+description: Storefront checkout pages; calls the order and catalog APIs.
+dependsOn:
+- service.order-api
+- service.catalog-api
+- storage.sessions-cache
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 4

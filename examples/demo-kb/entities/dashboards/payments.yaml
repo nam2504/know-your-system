@@ -1,0 +1,7 @@
+id: dashboard.payments
+type: dashboard
+title: Payments
+uid: demo-payments
+metrics:
+- metric.payment-failure-rate
+description: Payment settlement health.

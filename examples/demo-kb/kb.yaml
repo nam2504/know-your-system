@@ -1,0 +1,40 @@
+# Demo knowledge base — a small, entirely fictional online shop.
+#
+# This is the base's own CI corpus and the README quickstart target. It exists so that
+# `kb check` has something real to say: an empty KB would pass every gate while proving
+# nothing (a dir with 0 entities is not the same as a dir that is missing, and neither is
+# evidence that the pipeline works).
+apiVersion: 1
+name: demo-shop
+knowsys: ">=0.1,<0.2"
+
+# Domain vocabulary belongs to the KB, not to the base schemas (SPEC §5.2). Every
+# dimension listed here is CLOSED: a value outside the list is an error. A dimension left
+# out is unconstrained — you do not have to enumerate your world before writing an entity.
+vocabulary:
+  service_kind:        [http, grpc, worker]
+  storage_kind:        [relational, keyvalue, search, objectstore, columnar]
+  storage_cluster:     [primary, analytics]
+  topic_kind:          [kafka, pubsub]
+  alert_severity:      [page, warning, info]
+  deployment_cluster:  [prod, staging]
+  deployment_env:      [dev, prod]
+  deployment_site:     [dc, cloud]
+  deployment_variant:  [canary]
+
+# Modelling parameters, NOT vocabulary (SPEC §5.4): this switches which structural rule
+# applies, rather than listing permitted values. `cluster` is REQUIRED on these kinds and
+# FORBIDDEN on every other one. Leave the key out and `cluster` is forbidden everywhere —
+# absence fails closed, it does not disable the rule.
+# If your KB has no clustered storage at all, OMIT the key entirely rather than writing
+# `storage_clustered_kinds: []`. The two behave identically, and the empty list reads as
+# "someone meant to fill this in", which is a different thing from "decided: none".
+model:
+  storage_clustered_kinds: [relational, columnar]
+
+# Retrieval gate. The numbers sit just under what this corpus measures today, so a change
+# that degrades retrieval turns `kb check` red instead of quietly shipping.
+eval:
+  recall_at_k: 0.55   # measured 0.688
+  recall_1hop: 0.85   # measured 0.958
+  k: 5

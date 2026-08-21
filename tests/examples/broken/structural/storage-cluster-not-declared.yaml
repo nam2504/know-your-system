@@ -1,0 +1,11 @@
+# BROKEN (structural): this KB declares no `model.storage_clustered_kinds`, so `cluster`
+# is forbidden on EVERY storage — the absent parameter fails CLOSED (SPEC §5.4), it does
+# not "skip the conditional". Expected: validator "not".
+#
+# This fixture is also what keeps effective_schema()'s conditional preservation honest
+# (SPEC §5.3): a flattened if/then/else silently accepts this document.
+id: storage.cluster-without-model
+type: storage
+title: Storage carrying a cluster the KB never declared as clustered
+kind: keyvalue
+cluster: primary

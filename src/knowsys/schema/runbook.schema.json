@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Runbook entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "runbook"
+        },
+        "flow": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Flow this runbook covers (a runbook covers a flow OR references a service/other entity via `references`)"
+        },
+        "references": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Non-flow entity this runbook targets (e.g. a service), when it does not map to a single flow"
+        },
+        "checkpoints": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["step", "query"],
+            "properties": {
+              "step": {
+                "$ref": "_common.schema.json#/definitions/canonicalId",
+                "description": "Step to check"
+              },
+              "query": {
+                "type": "string",
+                "description": "Diagnostic query (PromQL or log query)"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Diagnostic checkpoints"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

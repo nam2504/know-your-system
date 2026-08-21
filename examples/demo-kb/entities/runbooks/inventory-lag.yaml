@@ -1,0 +1,6 @@
+id: runbook.inventory-lag
+type: runbook
+title: Inventory lag runbook
+references: service.inventory-worker
+description: 'Reduce consumer lag on order events: scale the inventory worker and
+  check for poison messages on the order-placed topic.'

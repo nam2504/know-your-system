@@ -1,0 +1,9 @@
+id: api.get-order
+type: api
+title: GET /orders/{id}
+service: service.order-api
+method: GET
+path: /orders/{id}
+external: true
+handler: GetOrderHandler
+description: Returns one order and its current status.

@@ -1,0 +1,9 @@
+id: service.example
+type: service
+title: Example service
+description: Minimal valid service entity — positive fixture for structural validation.
+owner: owner.example-team
+status: active
+kind: http
+serviceName: example_service
+tags: [example]

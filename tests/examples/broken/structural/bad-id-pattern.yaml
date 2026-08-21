@@ -1,0 +1,8 @@
+# BROKEN (structural): id violates canonicalId pattern (uppercase + underscore).
+# Expected: validator "pattern" on path "id".
+id: service.Bad_Id
+type: service
+title: Bad id pattern
+owner: owner.example-team
+kind: http
+serviceName: bad_id

@@ -1,0 +1,10 @@
+id: alert.payment-failures
+type: alert
+title: Payment failures elevated
+severity: page
+metric: metric.payment-failure-rate
+runbook: runbook.payment-failures
+expr: payment_failure_ratio > 0.05
+threshold: 0.05
+for: 10m
+description: More than 5% of gateway charges are failing.

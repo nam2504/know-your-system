@@ -1,0 +1,12 @@
+id: table.payments
+type: table
+title: payments
+storage: storage.orders-db
+tableName: shop.payments
+columns:
+- payment_id
+- order_id
+- amount
+- state
+- settled_at
+description: Payment attempts and settlements for orders.

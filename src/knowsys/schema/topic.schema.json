@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Topic entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "type": {
+          "const": "topic"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Topic platform (e.g. kafka, pubsub). Free string here; constrained by `vocabulary.topic_kind` in kb.yaml when the KB declares it (SPEC \u00a75.2)."
+        },
+        "topicName": {
+          "type": "string",
+          "description": "Real topic name as it exists on the broker. Required in practice; may be omitted on a status:draft topic whose literal name is not yet source-confirmed (authoring rule: never guess)."
+        },
+        "key": {
+          "type": "string",
+          "description": "Key field (if any)"
+        },
+        "partitions": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of partitions"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

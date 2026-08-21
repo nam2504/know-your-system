@@ -1,0 +1,8 @@
+id: topic.payment-settled
+type: topic
+title: payment-settled
+kind: kafka
+topicName: shop.payment.settled
+key: order_id
+partitions: 6
+description: Published when a payment is captured successfully.

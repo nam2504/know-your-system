@@ -1,0 +1,20 @@
+id: service.inventory-worker
+type: service
+title: Inventory worker
+owner: owner.platform-team
+kind: worker
+serviceName: inventory_worker
+description: Reserves and releases stock in response to order events.
+dependsOn:
+- storage.orders-db
+consumes:
+- topic.order-placed
+emits:
+- topic.inventory-reserved
+writes:
+- table.inventory
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 3

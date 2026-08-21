@@ -1,0 +1,5 @@
+id: repository.shop-web
+type: repository
+title: Shop storefront web
+vcs: git
+description: Shop storefront web source repository.

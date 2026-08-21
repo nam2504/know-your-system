@@ -1,0 +1,11 @@
+id: table.products
+type: table
+title: products
+storage: storage.orders-db
+tableName: shop.products
+columns:
+- product_id
+- name
+- price
+- category
+description: Product catalog rows the catalog API serves.

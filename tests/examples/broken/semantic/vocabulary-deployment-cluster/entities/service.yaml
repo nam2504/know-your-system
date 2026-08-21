@@ -1,0 +1,14 @@
+# BROKEN (semantic): deployment_cluster maps to `deploymentRef.cluster` — a field nested
+# inside a SERVICE's `deployments:` list, not to an entity type called `deployment`
+# (SPEC §5.2, named explicitly in §9). An implementation deriving the field path by rule
+# would look for a `deployment` entity, find none, and pass while checking nothing.
+id: service.wrong-deployment-cluster
+type: service
+title: Service deployed to a cluster outside the declared vocabulary
+owner: owner.example-team
+kind: http
+serviceName: wrong_deployment_cluster
+deployments:
+  - cluster: nowhere
+    env: prod
+    site: cloud

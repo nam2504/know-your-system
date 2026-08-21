@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Metric entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["promql"],
+      "properties": {
+        "type": {
+          "const": "metric"
+        },
+        "promql": {
+          "type": "string",
+          "description": "PromQL query"
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit of measurement"
+        },
+        "monitors": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Service or flow this metric monitors"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

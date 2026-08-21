@@ -1,0 +1,9 @@
+id: architecture.data-plane
+type: architecture
+title: Shop data plane
+description: 'Where shop data lives: the transactional database, caches, search index
+  and the analytics warehouse.'
+contains:
+- service.analytics-loader
+- service.catalog-api
+- service.order-api

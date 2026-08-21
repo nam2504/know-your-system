@@ -1,0 +1,28 @@
+# templates/pr.yml — caller stub for a downstream KB repo (SPEC-multiuser.md §7).
+#
+# Copy this file to <kb-repo>/.github/workflows/pr.yml. It is NOT copied automatically by
+# `kb init` (that scaffold is `src/knowsys/templates/`, owned by config/discover/init).
+#
+# `knowsys-install` has NO default in the reusable workflow on purpose (B1, WP-9 review
+# round 1): the base is not on PyPI until WP-11 ships a release, so a bare "knowsys"
+# default would fail every caller's very first run at the install step, before `kb check`
+# ever runs. Fill in ONE of:
+#   - before WP-11:  "git+https://github.com/<org>/know-your-system@<commit-or-branch>"
+#   - after WP-11:   "knowsys==<version>"   (or leave unpinned "knowsys" once the base is
+#                     stable enough that "latest" is an acceptable risk for this KB)
+
+name: pr
+
+on:
+  pull_request:
+
+jobs:
+  kb-check:
+    uses: <org>/know-your-system/.github/workflows/kb-pr.yml@<ref>
+    with:
+      knowsys-install: "git+https://github.com/<org>/know-your-system@<ref>"
+      base-repo: "<org>/know-your-system"
+      base-ref: "<ref>"
+      kb-path: "."
+      strict-doctor: true
+      strict-drift: false

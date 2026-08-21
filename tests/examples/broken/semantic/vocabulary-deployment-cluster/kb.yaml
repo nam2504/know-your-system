@@ -1,0 +1,5 @@
+apiVersion: 1
+name: vocab-deployment-cluster-case
+knowsys: ">=0.1,<0.2"
+vocabulary:
+  deployment_cluster: [prod, staging]

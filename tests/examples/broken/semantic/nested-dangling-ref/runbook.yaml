@@ -1,0 +1,10 @@
+# BROKEN (semantic): `checkpoints[].step` points at a step that does not exist.
+# Same class of bug as dashboard.metrics — an id nested inside a list of objects,
+# invisible to the flat reference-field scan.
+id: runbook.example
+type: runbook
+title: Example runbook with a ghost checkpoint
+owner: owner.example-team
+checkpoints:
+  - step: step.ghost-flow.s1
+    query: sum(rate(ghost_total[5m]))

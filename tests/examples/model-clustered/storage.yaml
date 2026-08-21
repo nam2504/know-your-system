@@ -1,0 +1,9 @@
+# POSITIVE fixture, under model.storage_clustered_kinds: [relational].
+# The paired green case for structural-model/: it proves the parameterised conditional
+# ACCEPTS a correctly-clustered storage, so the two red fixtures beside it are not passing
+# against a rule that simply rejects every storage (SPEC §9 question 3).
+id: storage.clustered-with-cluster
+type: storage
+title: Clustered-kind storage naming its cluster
+kind: relational
+cluster: primary

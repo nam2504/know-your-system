@@ -1,0 +1,10 @@
+id: alert.notification-backlog
+type: alert
+title: Notification backlog growing
+severity: warning
+metric: metric.notification-backlog
+runbook: runbook.notification-backlog
+expr: notification_queue_depth > 5000
+threshold: 5000
+for: 20m
+description: Customers are not receiving order notifications promptly.

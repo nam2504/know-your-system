@@ -1,0 +1,8 @@
+id: dashboard.orders-overview
+type: dashboard
+title: Orders overview
+uid: demo-orders-overview
+metrics:
+- metric.order-latency
+- metric.checkout-error-rate
+description: 'Order placement health: latency and checkout errors.'

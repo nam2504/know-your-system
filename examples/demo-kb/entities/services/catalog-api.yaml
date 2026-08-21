@@ -1,0 +1,17 @@
+id: service.catalog-api
+type: service
+title: Catalog API
+owner: owner.platform-team
+kind: http
+serviceName: catalog_api
+description: Serves product pages and category listings from the catalog.
+dependsOn:
+- storage.catalog-index
+- storage.orders-db
+reads:
+- table.products
+deployments:
+- cluster: prod
+  env: prod
+  site: cloud
+  replicas: 4

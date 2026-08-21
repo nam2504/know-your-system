@@ -1,0 +1,9 @@
+id: api.cancel-order
+type: api
+title: DELETE /orders/{id}
+service: service.order-api
+method: DELETE
+path: /orders/{id}
+external: true
+handler: CancelOrderHandler
+description: Cancels an order that has not shipped yet.

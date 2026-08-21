@@ -1,0 +1,124 @@
+name: kb-pr
+
+# Reusable workflow (WP-9, SPEC-multiuser.md §6, §7): a downstream KB's own CI calls this
+# on every PR to gate the corpus before merge. Caller stub: templates/pr.yml.
+#
+# `kb check` is the corpus gate (§6): build + validate + eval. A dangling reference fails
+# validation inside it and the job exits 1 — that is what blocks the PR. `kb doctor
+# --strict` runs alongside and promotes the §6.2 corpus WARNINGS (repo with no
+# `repository.*` entity, mutable `default_rev`, refs with no provenance row, refs whose
+# row names a different file) to errors; `unmapped` is never promotable, even under
+# --strict (§6.2). Drift is a report, not a verdict (§6) and never gates `kb check`; a
+# caller that wants it to block merge sets `strict-drift: true`.
+#
+# Consumer requirement closed here: SPEC §9 row "4.3 | an unknown status is treated as
+# non-`fresh`". The classifier lives in `.github/scripts/drift_consumer.py` (owned by
+# this WP) so `tests/test_drift_consumer.py` can exercise it directly — see that file for
+# why "0 consumers exercised" would otherwise pass vacuously.
+
+on:
+  workflow_call:
+    inputs:
+      base-repo:
+        description: >
+          "<org>/know-your-system" — this workflow's own repo. `workflow_call` runs in
+          the CALLER's checkout (the KB), not this repo's, so the drift-status consumer
+          script (.github/scripts/drift_consumer.py) is not on disk unless fetched
+          explicitly. REQUIRED: no hardcoded org name belongs in a public base repo.
+        required: true
+        type: string
+      base-ref:
+        description: "git ref of know-your-system to fetch the consumer script from."
+        required: false
+        type: string
+        default: "main"
+      kb-path:
+        description: >
+          Path to the KB root within the calling repo (the directory containing
+          kb.yaml). Defaults to the repo root.
+        required: false
+        type: string
+        default: "."
+      knowsys-install:
+        description: >
+          pip install spec for the base. REQUIRED, no default: the base has no PyPI
+          release until WP-11 lands, so a bare "knowsys" default would fail every
+          caller's first run at the install step, before `kb check` ever runs. Use a git
+          spec ("git+https://github.com/<org>/know-your-system@<ref>") before WP-11, a
+          pinned version ("knowsys==0.1.3") after. See templates/pr.yml.
+        required: true
+        type: string
+      python-version:
+        required: false
+        type: string
+        default: "3.12"
+      strict-doctor:
+        description: "Promote kb.yaml §6.2 corpus WARNINGS (incl. missing-provenance refs) to errors."
+        required: false
+        type: boolean
+        default: true
+      strict-drift:
+        description: "Also run `kb drift --strict` as a separate, opt-in gate (§6)."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  kb-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      KNOWSYS_INSTALL: ${{ inputs.knowsys-install }}
+      KB_PATH: ${{ inputs.kb-path }}
+      STRICT_DOCTOR: ${{ inputs.strict-doctor }}
+      STRICT_DRIFT: ${{ inputs.strict-drift }}
+    steps:
+      - name: Checkout KB repo (the caller)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install knowsys (base)
+        # `env:` above, not `${{ }}` interpolated straight into `run:` (S6) — a
+        # caller-controlled string never becomes shell syntax.
+        run: python3 -m pip install "$KNOWSYS_INSTALL"
+
+      - name: kb check (build + validate + eval gate) — SPEC §6
+        working-directory: ${{ inputs.kb-path }}
+        run: kb check
+
+      - name: kb doctor (config + corpus health, §6.2)
+        working-directory: ${{ inputs.kb-path }}
+        run: |
+          if [ "$STRICT_DOCTOR" = "true" ]; then
+            kb doctor --strict
+          else
+            kb doctor
+          fi
+
+      - name: kb drift --strict (opt-in, §6)
+        if: ${{ inputs.strict-drift == true || inputs.strict-drift == 'true' }}
+        working-directory: ${{ inputs.kb-path }}
+        run: kb drift --strict
+
+      - name: Checkout base (for the drift-status consumer script)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.base-repo }}
+          ref: ${{ inputs.base-ref }}
+          path: _knowsys-base
+          sparse-checkout: |
+            .github/scripts/drift_consumer.py
+          sparse-checkout-cone-mode: false
+
+      - name: drift-status consumer — unknown status treated as non-fresh (SPEC §9, §4.3)
+        working-directory: ${{ inputs.kb-path }}
+        run: python3 "$GITHUB_WORKSPACE/_knowsys-base/.github/scripts/drift_consumer.py"

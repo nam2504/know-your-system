@@ -1,0 +1,14 @@
+id: architecture.shop-platform
+type: architecture
+title: Shop platform overview
+description: The services that make up the demo online shop and how they split by
+  team.
+contains:
+- service.order-api
+- service.payment-worker
+- service.inventory-worker
+- service.catalog-api
+- service.search-api
+- service.notification-worker
+- service.checkout-web
+- service.analytics-loader

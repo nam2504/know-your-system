@@ -1,0 +1,71 @@
+# Retrieval questions for the demo shop KB.
+#
+# These are the questions a newcomer actually asks. `expected_entities` is what a useful
+# answer must surface; an expected id that matches nothing counts as a MISS, so a typo
+# lowers the score instead of disappearing.
+queries:
+  - id: q1
+    question: how is an order placed and paid
+    tags: [checkout]
+    expected_entities:
+      - flow.checkout
+      - service.order-api
+      - service.payment-worker
+      - topic.order-placed
+
+  - id: q2
+    question: which service charges the payment gateway
+    tags: [payments]
+    expected_entities:
+      - service.payment-worker
+      - external.payment-gateway
+      - table.payments
+
+  - id: q3
+    question: where are orders stored
+    tags: [storage]
+    expected_entities:
+      - storage.orders-db
+      - table.orders
+      - table.order-items
+
+  - id: q4
+    question: what happens when the order api is slow
+    tags: [oncall]
+    expected_entities:
+      - alert.order-latency-high
+      - runbook.order-latency
+      - metric.order-latency
+
+  - id: q5
+    question: how is stock reserved for an order
+    tags: [inventory]
+    expected_entities:
+      - service.inventory-worker
+      - table.inventory
+      - topic.inventory-reserved
+      - flow.order-fulfilment
+
+  - id: q6
+    question: how does product search work
+    tags: [catalog]
+    expected_entities:
+      - service.search-api
+      - storage.catalog-index
+      - api.search-products
+
+  - id: q7
+    question: who is notified after a payment settles
+    tags: [notifications]
+    expected_entities:
+      - service.notification-worker
+      - topic.payment-settled
+      - external.email-provider
+
+  - id: q8
+    question: what feeds the analytics warehouse
+    tags: [analytics]
+    expected_entities:
+      - service.analytics-loader
+      - storage.analytics-warehouse
+      - table.daily-revenue

@@ -1,0 +1,10 @@
+# BROKEN (semantic): this file and service-b.yaml both claim `service.example`.
+# The registry is a dict keyed by id, so without a check the second one silently
+# overwrites the first and the KB ships one entity short, with exit 0.
+# build_index.py must report a "duplicate id" error.
+id: service.example
+type: service
+title: Example service (first definition)
+owner: owner.example-team
+kind: http
+serviceName: example_service

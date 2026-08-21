@@ -1,0 +1,10 @@
+id: table.inventory
+type: table
+title: inventory
+storage: storage.orders-db
+tableName: shop.inventory
+columns:
+- product_id
+- reserved
+- available
+description: Per-product stock levels, reserved when an order is placed.

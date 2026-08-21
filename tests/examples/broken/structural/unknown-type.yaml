@@ -1,0 +1,5 @@
+# BROKEN (structural): `type` is not one of the 15 EntityTypes.
+# Expected: validator "schema" (no schema for type 'widget').
+id: widget.frobnicator
+type: widget
+title: Unknown entity type

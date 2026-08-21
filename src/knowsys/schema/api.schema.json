@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "API entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["service", "method", "path", "external"],
+      "properties": {
+        "type": {
+          "const": "api"
+        },
+        "service": {
+          "$ref": "_common.schema.json#/definitions/canonicalId",
+          "description": "Service this API belongs to"
+        },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS", "GRPC"],
+          "description": "HTTP method, or GRPC for gRPC endpoints"
+        },
+        "path": {
+          "type": "string",
+          "description": "URL path (may contain path parameters)"
+        },
+        "external": {
+          "type": "boolean",
+          "description": "Whether this is an external API"
+        },
+        "handler": {
+          "type": "string",
+          "description": "Handler class name"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}

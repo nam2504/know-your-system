@@ -1,0 +1,7 @@
+id: storage.analytics-warehouse
+type: storage
+title: Analytics warehouse
+kind: columnar
+cluster: analytics
+owner: owner.data-team
+description: Columnar warehouse used for revenue and inventory reporting.

@@ -1,0 +1,8 @@
+id: topic.order-placed
+type: topic
+title: order-placed
+kind: kafka
+topicName: shop.order.placed
+key: order_id
+partitions: 6
+description: Published once an order is accepted; drives payment and inventory.

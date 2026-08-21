@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "External entity",
+  "allOf": [
+    {
+      "$ref": "_common.schema.json#/definitions/baseEntity"
+    },
+    {
+      "type": "object",
+      "required": ["system"],
+      "properties": {
+        "type": {
+          "const": "external"
+        },
+        "system": {
+          "type": "string",
+          "description": "External system name"
+        },
+        "protocol": {
+          "type": "string",
+          "description": "Communication protocol (grpc, http, etc.)"
+        },
+        "via": {
+          "type": "string",
+          "description": "Client module or library used"
+        },
+        "target": {
+          "type": "string",
+          "description": "Network target/address (e.g. host:port) the client connects to"
+        }
+      },
+      "unevaluatedProperties": false
+    }
+  ]
+}
