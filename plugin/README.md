@@ -1,7 +1,8 @@
 # `know-your-system` — Claude Code plugin
 
-Two skills and one hook that make an agent **query the knowledge base before re-reading
-source**, and trust what it finds only as far as the code-drift status allows.
+Three skills and one hook that make an agent **query the knowledge base before re-reading
+source**, trust what it finds only as far as the code-drift status allows, and **author**
+new KB content on the CLI's own harness instead of hand-rolling one.
 
 The plugin holds no knowledge and no paths. Everything it knows about *which* KB is in
 scope comes from `kb doctor --json`, so the plugin and the CLI can never disagree about it.
@@ -29,6 +30,7 @@ Or, for local development, point Claude Code at this directory as a plugin root.
 |---|---|
 | `skills/kb-first/SKILL.md` | the policy: query first, read the drift status, verify before acting |
 | `skills/query-kb/SKILL.md` | the mechanics: flags, scoping, answer style |
+| `skills/kb-author/SKILL.md` | build or extend a KB: `kb init` → author entities → `kb check` → `kb freeze` |
 | `hooks/kb_first_hook.sh` | `UserPromptSubmit` — when a KB is in scope and the prompt is code-ish, injects a one-line reminder with the resolved KB path |
 | `scripts/locate_kb.sh` | asks `kb doctor --json` which KB applies; the only place discovery happens |
 | `tests/test_plugin.sh` | case matrix — builds throwaway KBs with `kb init` |

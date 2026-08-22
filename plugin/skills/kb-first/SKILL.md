@@ -6,7 +6,7 @@ description: >-
   the code, or before editing code / asserting a load-bearing fact about a service, flow, API,
   topic, table, storage, metric, alert, or runbook. Returns per-hit code-drift status, then
   makes you verify stale or load-bearing claims against live source. Triggers: "how does X
-  work", "where is X", "check drift", "is the KB still correct", "document this into the KB".
+  work", "where is X", "check drift", "is the KB still correct".
 ---
 
 # kb-first — query the KB first, but trust it only when fresh

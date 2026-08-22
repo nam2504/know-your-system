@@ -6,6 +6,11 @@ All notable changes to `knowsys` are recorded here. Format loosely follows
 
 ## [Unreleased]
 
+### Added
+- `plugin/skills/kb-author/SKILL.md`: a third plugin skill for building or extending a KB
+  on the `kb init` → author → `kb check` → `kb freeze` pipeline, replacing the pre-package
+  `knowledge-base-build` prose that predates the `kb` CLI harness.
+
 ## [0.1.0] - 2026-08-21
 
 Initial public release of the `knowsys` base: the build/validate/query harness for a KAS-style
