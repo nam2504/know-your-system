@@ -13,7 +13,7 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v5
         with:
@@ -33,7 +33,7 @@ jobs:
   plugin-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v5
         with:
@@ -51,7 +51,7 @@ jobs:
   grep-gates:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # SPEC-multiuser.md §9 row 2.1: "no module reads KB root from `__file__`" —
       # spelled out there as "grep gate in CI over src/knowsys/**". This is that gate.

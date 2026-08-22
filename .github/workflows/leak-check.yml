@@ -43,7 +43,7 @@ jobs:
   full-history-grep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -80,7 +80,7 @@ jobs:
     # calls, and build the canary from a base64 blob instead of writing it out.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           sparse-checkout: |
@@ -89,6 +89,13 @@ jobs:
           sparse-checkout-cone-mode: false
 
       - name: Assert scan_blobs.sh fires on a known-bad canary buried in non-HEAD history
+        # The canary IS a leak, on purpose, in a throwaway repo. Without this the scan's
+        # `::error::` line decorated every green run with a "leak in blob ... secret.txt"
+        # annotation, which is exactly the alert a real leak would raise — see the comment on
+        # emit_error in scan_blobs.sh. Exit codes are unaffected; the assertions below still read
+        # the same output.
+        env:
+          LEAK_SCAN_ANNOTATE: "0"
         run: |
           set -euo pipefail
 

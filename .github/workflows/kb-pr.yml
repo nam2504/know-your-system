@@ -78,7 +78,7 @@ jobs:
       STRICT_DRIFT: ${{ inputs.strict-drift }}
     steps:
       - name: Checkout KB repo (the caller)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -110,7 +110,7 @@ jobs:
         run: kb drift --strict
 
       - name: Checkout base (for the drift-status consumer script)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           repository: ${{ inputs.base-repo }}
           ref: ${{ inputs.base-ref }}

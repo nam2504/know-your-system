@@ -21,6 +21,26 @@
 set -euo pipefail
 PATTERN="${1:?usage: scan_blobs.sh <deny-list-regex>}"
 
+# GitHub turns every `::error::` line into a repository-level annotation on the run. That is
+# right for the real gate and WRONG for the self-test, which calls this script against a scratch
+# repo it deliberately poisoned: the canary produced a red "leak in blob ... secret.txt"
+# annotation on a run where every job passed. A leak-check whose green runs are decorated with
+# fake leak alerts is worse than one that says nothing — the day a REAL leak lands, its
+# annotation is indistinguishable from the canary's, and by then everyone has learned to ignore
+# the red text. So the annotation prefix is opt-out via LEAK_SCAN_ANNOTATE=0.
+#
+# The wording of the messages themselves does NOT change: the self-test asserts on the substring
+# "leak in blob" to prove this script failed for the right reason (review round 3, N4''), and
+# only the ::error:: prefix is conditional. Opting out cannot weaken the gate either — it changes
+# no exit code, so a job that set this by mistake still goes red, it just loses the annotation.
+emit_error() {
+  if [ "${LEAK_SCAN_ANNOTATE:-1}" = "1" ]; then
+    printf '::error::%s\n' "$1"
+  else
+    printf 'leak-scan ERROR: %s\n' "$1"
+  fi
+}
+
 list_file="$(mktemp)"
 trap 'rm -f "$list_file"' EXIT
 
@@ -50,13 +70,13 @@ while read -r _type oid path; do
   if content="$(git cat-file -p "$oid" 2>&1)"; then
     read_count=$((read_count + 1))
   else
-    echo "::error::could not read blob $oid (path at some point in history: $path) — treating as unread, not clean"
+    emit_error "could not read blob $oid (path at some point in history: $path) — treating as unread, not clean"
     continue
   fi
 
   match="$(printf '%s\n' "$content" | grep -inE "$PATTERN" || true)"
   if [ -n "$match" ]; then
-    echo "::error::leak in blob $oid (path at some point in history: $path)"
+    emit_error "leak in blob $oid (path at some point in history: $path)"
     printf '%s\n' "$match" | sed 's/^/    /'
     hit=1
   fi
@@ -65,15 +85,15 @@ done < "$list_file"
 echo "scanned $blob_count blob(s), successfully read $read_count of them"
 
 if [ "$blob_count" -eq 0 ]; then
-  echo "::error::scan_blobs.sh enumerated 0 blobs — this means the scan did not actually run (shallow/empty checkout?), not that history is clean."
+  emit_error "scan_blobs.sh enumerated 0 blobs — this means the scan did not actually run (shallow/empty checkout?), not that history is clean."
   exit 1
 fi
 if [ "$read_count" -ne "$blob_count" ]; then
-  echo "::error::scan_blobs.sh could not read $((blob_count - read_count)) of $blob_count blob(s) — a partial/filtered clone can enumerate objects it never fetched. Not evidence of a clean history."
+  emit_error "scan_blobs.sh could not read $((blob_count - read_count)) of $blob_count blob(s) — a partial/filtered clone can enumerate objects it never fetched. Not evidence of a clean history."
   exit 1
 fi
 if [ "$hit" -eq 1 ]; then
-  echo "scan_blobs.sh: FAILED — see ::error:: lines above"
+  echo "scan_blobs.sh: FAILED — see the error lines above"
   exit 1
 fi
 echo "scan_blobs.sh: ok — no deny-listed term in any of the $blob_count scanned blobs"
