@@ -68,7 +68,8 @@ prompt.
 `kb doctor` validates the whole corpus, which costs over a second on a few hundred
 entities — per prompt, and a hook that slow gets uninstalled. So the result is cached per
 working directory, expiring after `KB_FIRST_HOOK_CACHE_TTL` seconds (default 60) **and**
-whenever the KB's `kb.yaml` mtime changes. It cannot see a corpus edit that flips
+whenever the KB's `kb.yaml` changes — detected by its content checksum plus a sub-second
+mtime, so an edit made in the same second as the cached run still invalidates it. It cannot see a corpus edit that flips
 clean↔findings within the TTL; set `KB_FIRST_HOOK_NO_CACHE=1` if that matters more than the
 latency, or `KB_FIRST_HOOK_CACHE_DIR` to move the cache (default `$TMPDIR/kb-first-cache-<uid>`).
 When `kb` is not installed the hook stays silent regardless of what is cached.

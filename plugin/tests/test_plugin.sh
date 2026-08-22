@@ -276,6 +276,21 @@ out="$(hook_input "$BIG" "$P_CODE" | env CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" \
 expect_rc "cost: run after kb.yaml changed exits 0" 0 "$rc"
 expect_contains "cost: cache invalidated by kb.yaml mtime (sees the new findings)" "findings" "$out"
 
+# ...and it must not survive a change the CLOCK cannot see. An mtime taken at whole-second
+# resolution is blind to an edit made inside the same second as the cached one, which is
+# exactly what a fast CI runner does: the answer went stale silently and stayed stale for
+# the whole TTL. Here the timestamp is pinned back to its previous value with `touch -r`,
+# so the signature has nothing but the file's CONTENT left to notice the change by.
+cp -p "$BIG/kb.yaml" "$TMP/kb.yaml.stamp"
+rm -f "$BIG/entities/broken.yaml"           # corpus is clean again -> doctor must go quiet
+printf '\n# edited within the same clock tick\n' >> "$BIG/kb.yaml"
+touch -r "$TMP/kb.yaml.stamp" "$BIG/kb.yaml"
+out="$(hook_input "$BIG" "$P_CODE" | env CLAUDE_PLUGIN_ROOT="$PLUGIN_ROOT" \
+       KB_FIRST_HOOK_CACHE_DIR="$CACHE" bash "$HOOK" 2>/dev/null)"; rc=$?
+expect_rc "cost: run after same-second kb.yaml edit exits 0" 0 "$rc"
+expect_contains "cost: same-second edit still fires" "big-kb" "$out"
+expect_not_contains "cost: cache invalidated by kb.yaml content, not just its clock" "findings" "$out"
+
 # A 200KB paste must not blow the hook's time budget (bounded quantifiers in re_path).
 # It has to run INSIDE a KB: outside one the hook exits before the regexes ever run, so
 # the same test in an empty directory measures nothing.

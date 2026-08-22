@@ -80,10 +80,26 @@ fi
 #
 # The cache is keyed on cwd and invalidated two ways, because a wrong answer is worse than
 # a slow one: it expires after TTL seconds, AND it is discarded the moment the KB's
-# `kb.yaml` mtime changes (a different KB, a re-init, an edited config). It cannot notice a
-# corpus edit that flips clean<->findings; TTL is the only bound on that, which is why the
-# default is short.
+# `kb.yaml` signature changes (a different KB, a re-init, an edited config). It cannot
+# notice a corpus edit that flips clean<->findings; TTL is the only bound on that, which is
+# why the default is short.
 mtime_of() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null; }
+
+# The signature has two independent halves because each half alone is blind somewhere, and
+# both blind spots fail SILENTLY (a stale answer served for the rest of the TTL):
+#   - a whole-second mtime misses an edit made inside the same second as the cached run.
+#     That is not a corner case: a CI runner does it every time, and it is what made this
+#     hook serve a stale answer while its own test said the cache was invalidated.
+#   - a content checksum misses a `touch`-only change (re-init rewriting the same bytes,
+#     a different KB restored with identical content).
+# Sub-second mtime is best-effort: where neither stat dialect offers it the half degrades
+# to "?" and the checksum carries the signature on its own.
+sig_of() {
+  [ -f "$1" ] || return 1
+  printf '%s/%s' \
+    "$(stat -c %.9Y "$1" 2>/dev/null || stat -f %Fm "$1" 2>/dev/null || echo '?')" \
+    "$(cksum < "$1" 2>/dev/null | tr -d ' \t')"
+}
 
 cache_ttl="${KB_FIRST_HOOK_CACHE_TTL:-60}"
 cache_dir="${KB_FIRST_HOOK_CACHE_DIR:-${TMPDIR:-/tmp}/kb-first-cache-$(id -u 2>/dev/null || echo 0)}"
@@ -108,7 +124,7 @@ if [ -n "$cache_file" ] && [ -f "$cache_file" ]; then
   c_cwd="$(sed -n 4p "$cache_file" 2>/dev/null)"
   c_age=$(( $(date +%s) - $(mtime_of "$cache_file" 2>/dev/null || echo 0) ))
   now_sig="-"
-  [ -n "$c_kb" ] && now_sig="$(mtime_of "$c_kb/kb.yaml" 2>/dev/null || echo "?")"
+  [ -n "$c_kb" ] && now_sig="$(sig_of "$c_kb/kb.yaml" 2>/dev/null || echo "?")"
   if [ -n "$c_rc" ] && [ "$c_age" -ge 0 ] && [ "$c_age" -lt "$cache_ttl" ] \
      && [ "$now_sig" = "$c_sig" ] && [ "$c_cwd" = "$cwd" ]; then
     loc_rc="$c_rc"
@@ -125,7 +141,7 @@ if [ -z "$loc_rc" ]; then
   kb="${kb%%$'\n'*}"
   if [ -n "$cache_file" ]; then
     sig="-"
-    [ -n "$kb" ] && sig="$(mtime_of "$kb/kb.yaml" 2>/dev/null || echo "?")"
+    [ -n "$kb" ] && sig="$(sig_of "$kb/kb.yaml" 2>/dev/null || echo "?")"
     tmp_rec="$cache_file.$$"
     { printf '%s\n%s\n%s\n%s\n' "$loc_rc" "$kb" "$sig" "$cwd" > "$tmp_rec" && mv -f "$tmp_rec" "$cache_file"; } 2>/dev/null \
       || rm -f "$tmp_rec" 2>/dev/null
