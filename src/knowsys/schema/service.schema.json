@@ -66,6 +66,11 @@
             "$ref": "_common.schema.json#/definitions/deploymentRef"
           },
           "description": "Where this service actually runs: one entry per cluster x env x variant. Plain data, not an edge."
+        },
+        "primarySite": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Derived summary of deployments[].site across this service's PROD rollouts only (ignore dev-only/nonprod entries) - e.g. the single site name if every prod deployment shares one, or a value like 'multi' if they span more than one. Optional; exists to disambiguate a twin-service pair with near-identical names/domain at a glance, without reading the full deployments array or description prose. Constrained by `vocabulary.deployment_site` when the KB declares one (SPEC §5.2), same as deploymentRef.site."
         }
       },
       "unevaluatedProperties": false
