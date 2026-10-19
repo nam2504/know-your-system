@@ -23,19 +23,7 @@ from pathlib import Path
 from collections import defaultdict
 from datetime import datetime
 
-# Tokens that carry no retrieval signal (mirrors eval/eval_retrieval.py).
-STOPWORDS = {
-    "how", "does", "do", "what", "which", "where", "when", "why", "who",
-    "the", "a", "an", "is", "are", "was", "were", "be", "of", "to", "for",
-    "in", "on", "by", "and", "or", "with", "use", "uses", "used", "using",
-    "work", "works", "working", "this", "that", "these", "those", "it",
-    "its", "from", "into", "as", "at", "we", "you",
-}
-
-def tokenize(text):
-    """Lowercase, split on non-alphanumeric, drop stopwords and 1-char tokens."""
-    toks = re.split(r"[^a-z0-9]+", (text or "").lower())
-    return {t for t in toks if len(t) > 1 and t not in STOPWORDS}
+from knowsys.tokens import tokenize
 
 def build_search_index(entities):
     """

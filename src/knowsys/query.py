@@ -29,16 +29,12 @@ Usage:
 """
 import sys, os, re, json, math, argparse
 
+from knowsys.tokens import STOPWORDS, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
+
 TYPES = {"architecture", "service", "flow", "step", "runbook", "metric", "alert",
          "dashboard", "topic", "table", "api", "storage", "external",
          "repository", "owner"}
-STOPWORDS = {
-    "how", "does", "do", "what", "which", "where", "when", "why", "who",
-    "the", "a", "an", "is", "are", "was", "were", "be", "of", "to", "for",
-    "in", "on", "by", "and", "or", "with", "use", "uses", "used", "using",
-    "work", "works", "working", "this", "that", "these", "those", "it",
-    "its", "from", "into", "as", "at", "we", "you",
-}
+
 
 # A hit on id/title/tags is stronger evidence than the same token inside a prose
 # description, which is often incidental context rather than what the entity IS.
@@ -57,11 +53,6 @@ LENGTH_NORM = 0.2
 #   recall@8    0.351 -> 0.367      recall@1hop  0.768 -> 0.826
 # A coverage exponent of 1.25 scored marginally higher (@8 0.374) but that is tuning on
 # 27 samples; the plain product is kept as the less overfit choice.
-
-
-def tokenize(text):
-    toks = re.split(r"[^a-z0-9]+", (text or "").lower())
-    return {t for t in toks if len(t) > 1 and t not in STOPWORDS}
 
 
 def gen_dir(kb_root):
