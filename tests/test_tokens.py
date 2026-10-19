@@ -18,3 +18,23 @@ def test_splits_on_non_alphanumeric():
 def test_none_and_empty():
     assert tokens.tokenize(None) == set()
     assert tokens.tokenize("") == set()
+
+
+def test_stems_plurals_and_past_tense():
+    assert tokens.tokenize("consumers topics handlers created") == {"consumer", "topic", "handler", "create"}
+    assert tokens.tokenize("status redis class policies") == {"status", "redis", "class", "policy"}
+    # Known gap: the "-is" guard that protects "redis" also keeps "apis" unstemmed.
+    assert tokens.tokenize("apis") == {"apis"}
+
+
+def test_function_words_are_stopwords():
+    assert tokens.tokenize("can they all list them") == {"list"}
+
+
+def test_index_is_stamped_with_tokenizer_version():
+    idx = index.build_search_index([{"id": "flow.x", "title": "X"}])
+    assert tokens.index_version(idx) == tokens.TOKENIZER_VERSION
+
+
+def test_unstamped_index_reads_as_v1():
+    assert tokens.index_version({"n": 0, "docs": {}}) == 1

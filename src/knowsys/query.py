@@ -29,7 +29,7 @@ Usage:
 """
 import sys, os, re, json, math, argparse
 
-from knowsys.tokens import STOPWORDS, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
+from knowsys.tokens import STOPWORDS, TOKENIZER_VERSION, index_version, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
 
 TYPES = {"architecture", "service", "flow", "step", "runbook", "metric", "alert",
          "dashboard", "topic", "table", "api", "storage", "external",
@@ -53,6 +53,11 @@ LENGTH_NORM = 0.2
 #   recall@8    0.351 -> 0.367      recall@1hop  0.768 -> 0.826
 # A coverage exponent of 1.25 scored marginally higher (@8 0.374) but that is tuning on
 # 27 samples; the plain product is kept as the less overfit choice.
+# Tokenizer v2 (knowsys.tokens: function-word stopwords + plural/-ed stemming), measured
+# on the same KB's eval/questions.yaml (30 queries) against v1:
+#   recall@8    0.362 -> 0.441      recall@1hop  0.746 -> 0.821
+# Known regression accepted: q18 1hop 0.667 -> 0.556. Stopwords were chosen by word class,
+# not per query, to keep this from being tuning on the eval set.
 
 
 def gen_dir(kb_root):
@@ -243,6 +248,10 @@ def main(argv):
             print(f"ERROR: generated artifacts missing for {kb_name(kb_root)} "
                   f"({kb_root}) — run ./run.sh (or `kb build`) first.", file=sys.stderr)
             return 2
+        if index_version(index) != TOKENIZER_VERSION:
+            print(f"WARNING: {kb_name(kb_root)} search-index.json was built with tokenizer "
+                  f"v{index_version(index)}, this query uses v{TOKENIZER_VERSION} — ranking "
+                  "is degraded until you run `kb build`.", file=sys.stderr)
         per_kb.append((kb_root, kb_name(kb_root), index, entities))
 
     # S4 fix: score every KB against one IDF table built over the union corpus — see

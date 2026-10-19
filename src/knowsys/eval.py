@@ -44,6 +44,7 @@ import re
 import yaml
 
 from knowsys import query as qm
+from knowsys.tokens import TOKENIZER_VERSION, index_version
 from knowsys.discover import resolve_kb
 
 TOP_K = 8                        # must match knowsys.query's default -n
@@ -172,6 +173,12 @@ def main(min_recall_at_k=None, min_recall_1hop=None, top_k=None):
     graph = load_json(os.path.join(gen_dir, "graph.json"))
     backlinks = load_json(os.path.join(gen_dir, "backlinks.json"))
     index = load_json(os.path.join(gen_dir, "search-index.json"))
+    # A gate scored on an index the current tokenizer no longer matches measures the
+    # mismatch, not retrieval — refuse rather than report a misleading number.
+    if index_version(index) != TOKENIZER_VERSION:
+        from knowsys.discover import CliError
+        raise CliError(f"kb eval: search-index.json built with tokenizer v{index_version(index)}, "
+                       f"current is v{TOKENIZER_VERSION} — run `kb build` first.", code=2)
     idf = qm.idf_table(index)
 
     valid_ids = set(registry)

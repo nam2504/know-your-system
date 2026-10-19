@@ -23,7 +23,7 @@ from pathlib import Path
 from collections import defaultdict
 from datetime import datetime
 
-from knowsys.tokens import tokenize
+from knowsys.tokens import TOKENIZER_VERSION, tokenize
 
 def build_search_index(entities):
     """
@@ -62,6 +62,7 @@ def build_search_index(entities):
         for t in toks:
             postings[t].add(eid)
     return {
+        'tokenizer': TOKENIZER_VERSION,
         'n': len(docs),
         'docs': docs,
         'df': {t: len(ids) for t, ids in sorted(postings.items())},
