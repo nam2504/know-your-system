@@ -43,6 +43,11 @@ The UserPromptSubmit hook prints `A knowledge base is in scope at <path>` when o
 KB="$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/locate_kb.sh")"
 ```
 
+> If the skill is symlinked rather than installed as a plugin, `CLAUDE_PLUGIN_ROOT` is unset and
+> the script is not found (exit 127 ≠ "kb not installed"). Fallback: run `kb doctor` from the
+> workspace dir — it walks up for `kb.yaml` / `.kb-root`; from a parent of the workspace it
+> finds nothing.
+
 `locate_kb.sh` asks `kb doctor --json`; it never guesses a directory layout. Its exit code
 tells you which situation you are in, and the four are **not** interchangeable:
 
@@ -83,6 +88,10 @@ carries a `"kb": "<name>"` field. That field is present even when exactly one KB
 searched, so read it rather than branching on how many KBs happened to be reachable.
 Each KB is its own id space (§2.3), so the same `id` can legitimately appear twice with
 different `kb` values — treat `(kb, id)` as the identity, not `id` alone.
+`--kb` is a per-command flag: `kb query --kb <name> "…"`, never `kb --kb <name> query`.
+
+An entity with `status: draft` or a `todo:` is **unconfirmed** — say so, don't present it as
+fact. Nothing relevant in the KB → say so, then read source; don't invent.
 
 ### Reading the `drift` status
 
@@ -142,6 +151,23 @@ kb check                 # confirm the corpus still passes
 Never bulk-refreeze, and never let a build refreeze anything — that erases the drift signal
 and marks as verified references nobody has read.
 
+### Folder rename → a wave of `orphaned`
+- Back up first: `entities/` may be kept out of git (.gitignore) → `tar czf` it to a scratch dir
+  before rewriting anything.
+- Find each new path by basename (`git ls-files`) and derive the prefix rule; when basenames
+  collide, choose by the rule, not by the basename.
+- Re-map lines with difflib, comparing `git show <last-commit>^:<old>` against the new file. Don't
+  use the blob hash: a move rewrites `package`/`import`, so the blob always differs.
+- `kb freeze` only refs whose baseline and new file are identical once package/import lines are
+  dropped. The rest stay `mismatched` and must be verified by hand.
+- If `kb check` then fails eval: rebuild the old-path version in a scratch copy and run
+  `--kb <copy>` to tell a pre-existing failure from one you caused.
+- Many refs to verify → fan out by code area. Each agent only reads source and edits its own
+  entities; it must NOT run `kb freeze`/`check` (provenance/ and eval/ are shared) — the
+  orchestrator checks and freezes once.
+- In the agent brief, resolve the repo path from `code.repository` → `kb.local.yaml`; never
+  assume a single repo, since one KB's refs can span several checkouts.
+
 ## Guardrails
 
 - Never trust `stale` / `orphaned` / `unknown` / `mismatched` / an unrecognised status for an
@@ -159,3 +185,16 @@ and marks as verified references nobody has read.
 - The `code.commit` field records "authored as of commit X" (optional context); the
   per-file hash — not the commit — decides drift.
 - Locate miss → answer from source; never fabricate a KB path.
+
+## Re-pinning MOVED refs: don't trust `now_at_line` blindly
+- `locate_anchor` returns the FIRST hash match. For a span=1, short-preview or empty-preview
+  anchor, count how many times it matches in the file.
+- More than one match → compare the delta with the other MOVED refs in the same file and pick
+  the position whose delta agrees, not the first match.
+- An empty preview means the anchor sits on a blank line: re-point it by hand at the real symbol.
+- If the function/class the entity describes is no longer in that file, the content is STALE,
+  not MOVED — re-author it, don't freeze it.
+- Snapshot `entities/` (tar) before a bulk edit when the KB keeps it out of git.
+- BEFORE `kb freeze`: the checkout in `kb.local.yaml` may be on a feature branch. Intersect
+  `git -C <checkout> diff --name-only origin/master...HEAD` with the files of the refs you are
+  about to freeze; skip any that overlap, or you pin the KB to unmerged code.
