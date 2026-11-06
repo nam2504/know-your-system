@@ -15,6 +15,9 @@ All notable changes to `knowsys` are recorded here. Format loosely follows
 - `kb drift`/`doctor` count a flow step's `code:` once when its lifted `step.*` entity exists;
   provenance rows keyed `<flow>#/steps/N/code` are then ignored.
 - Repo slug/rev resolution helpers consolidated in `knowsys.config`.
+- `edges-lint.yaml` with a non-mapping `repos:` is a clean config error.
+- `kb freeze` of a `<flow>#/steps/N/code` key whose lifted `step.*` entity exists prints a NOTE
+  pointing at the lifted id (drift reads that one).
 
 ### Added
 - `plugin/skills/kb-author/SKILL.md`: a third plugin skill for building or extending a KB
