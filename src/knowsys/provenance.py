@@ -463,6 +463,12 @@ def main(argv):
             print(f"  NO-REF {key}: pointer does not resolve to a `code:` ref in "
                   f"{eid}", file=sys.stderr)
             continue
+        if pointer is not None:
+            from .drift import _lifted_step_id  # local import: drift imports provenance
+            lifted = _lifted_step_id(by_id[eid], pointer)
+            if lifted in known_ids:
+                print(f"  NOTE {key}: drift reads the lifted entity {lifted}, not this key "
+                      f"— freeze {lifted} instead", file=sys.stderr)
         cfile = code.get("file") if isinstance(code, dict) else None
         if not cfile:
             skipped_nocode += 1

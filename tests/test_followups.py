@@ -57,6 +57,7 @@ def test_git_grep_in_a_repo_subdir_ignores_untracked_but_plain_dir_still_works(t
     ("repos:\n  app:\n    path_map:\n      - {from: '(', to: x}\n", "repos.app.path_map[0].from"),
     ("repos:\n  app:\n    path_map:\n      - {from: a}\n", "repos.app.path_map[0]"),
     ("repos:\n  app:\n    path_map: nope\n", "repos.app.path_map"),
+    ("repos: [app]\n", "repos must be a mapping"),
 ])
 def test_bad_path_map_is_a_named_edges_error(tmp_path, body, needle):
     (tmp_path / "edges-lint.yaml").write_text(body)
@@ -83,3 +84,11 @@ def test_lifted_step_ref_is_counted_once(tmp_path):
     refs = drift.entity_code_refs(str(tmp_path))
     assert "step.f.s1" in refs and "flow.f#/steps/0/code" not in refs
     assert "flow.f#/steps/1/code" in refs
+
+
+def test_only_flow_steps_count_as_lifted():
+    steps = [{"id": "s1", "code": {"file": "a.py"}}]
+    assert drift._lifted_step_id({"id": "flow.foo", "type": "flow", "steps": steps},
+                                 "/steps/0/code") == "step.foo.s1"
+    assert drift._lifted_step_id({"id": "runbook.foo", "type": "runbook", "steps": steps},
+                                 "/steps/0/code") is None

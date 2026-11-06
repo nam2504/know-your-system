@@ -82,7 +82,10 @@ def load_lint_config(kb_root):
     unknown = set(data) - {"topics", "services", "repos", "exclude_paths", "derive_constants"}
     if unknown:
         raise EdgesError(f"{path}: unknown keys {sorted(unknown)}")
-    for slug, rc in (data.get("repos") or {}).items():
+    repos = data.get("repos") or {}
+    if not isinstance(repos, dict):
+        raise EdgesError(f"{path}: repos must be a mapping of repo slug -> settings")
+    for slug, rc in repos.items():
         _compile_path_map(rc, f"{path}: repos.{slug}.path_map")
     return data
 

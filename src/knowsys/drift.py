@@ -96,6 +96,8 @@ def _lifted_step_id(entity, pointer):
     m = re.fullmatch(r"/steps/(\d+)/code", pointer)
     steps = entity.get("steps")
     eid = entity.get("id") or ""
+    if entity.get("type") != "flow":  # index.lift_steps only lifts flow steps
+        return None
     if not m or not isinstance(steps, list) or "." not in eid or int(m.group(1)) >= len(steps):
         return None
     step = steps[int(m.group(1))]
