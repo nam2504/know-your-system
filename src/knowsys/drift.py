@@ -37,7 +37,10 @@ import json
 import hashlib
 import atexit
 import posixpath
+import re
 import subprocess
+
+from knowsys import config as config_mod
 from collections import Counter
 
 
@@ -70,15 +73,34 @@ def entity_code_refs(kb):
     as `unknown` — the "shrunken denominator prints green" failure §3.3 warns about)."""
     from knowsys import provenance as prov_mod
     data = load_json(os.path.join(kb, "generated", "entities.json"), {})
-    items = data.values() if isinstance(data, dict) else data
+    items = list(data.values() if isinstance(data, dict) else data)
+    ids = {e.get("id") for e in items}
     out = {}
     for e in items:
         eid = e.get("id")
         code = e.get("code")
         out[eid] = code if isinstance(code, dict) else None
         for ptr, ncode in prov_mod.nested_code_refs(e).items():
+            if _lifted_step_id(e, ptr) in ids:
+                continue  # counted once, as the lifted `step.*` entity's top-level ref
             out[f"{eid}#{ptr}"] = ncode
     return out
+
+
+def _lifted_step_id(entity, pointer):
+    """`step.<flow-slug>.<step-id>` when `pointer` is `/steps/N/code` of a flow-like
+    entity (the id `index.lift_steps` gives that step), else None. A provenance row
+    keyed `<flow>#/steps/N/code` is ignored by drift/doctor once the lifted entity
+    exists (the lifted entity's own row is the one consulted); `kb freeze` of that
+    explicit key still works."""
+    m = re.fullmatch(r"/steps/(\d+)/code", pointer)
+    steps = entity.get("steps")
+    eid = entity.get("id") or ""
+    if not m or not isinstance(steps, list) or "." not in eid or int(m.group(1)) >= len(steps):
+        return None
+    step = steps[int(m.group(1))]
+    sid = step.get("id") if isinstance(step, dict) else None
+    return f"step.{eid.split('.', 1)[1]}.{sid}" if sid is not None else None
 
 
 def read_bytes(path):
@@ -179,10 +201,7 @@ def _close_rev_readers():
         r.close()
 
 
-def repo_rev(config, slug):
-    """`config.resolve_repo_rev(slug)`, tolerating Config stand-ins that predate it."""
-    fn = getattr(config, "resolve_repo_rev", None)
-    return fn(slug) if callable(fn) else None
+repo_rev = config_mod.repo_rev
 
 
 def whole_file_hash(data, hash_kind):
@@ -238,8 +257,7 @@ def provenance_status(eid, code, row):
     row and the ref's own `repository`/`file` spelling can answer on their own."""
     if not code or not code.get("file"):
         return None
-    repo = code.get("repository") or ""
-    slug = repo.split(".", 1)[1] if "." in repo else repo
+    slug = config_mod.slug_of(code)
     if row is None:
         return {"id": eid, "file": code["file"], "status": "unknown"}
     row_repo = row.get("repository")
@@ -262,8 +280,7 @@ def status_for(eid, code, config, row, resolved_root=None):
     if not code or not code.get("file"):
         return {"id": eid, "status": "no-code", "file": None}
 
-    repo = code.get("repository") or ""
-    slug = repo.split(".", 1)[1] if "." in repo else repo
+    slug = config_mod.slug_of(code)
     root = resolved_root if resolved_root is not None else config.resolve_repo_path(slug)
     mapped = root is not None
 
@@ -280,7 +297,7 @@ def status_for(eid, code, config, row, resolved_root=None):
     else:
         def norm(f):
             return os.path.realpath(os.path.join(root, f))
-        exists, read = os.path.exists, read_bytes
+        exists, read = os.path.isfile, read_bytes
 
     resolved_path = None
     if mapped:

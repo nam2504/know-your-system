@@ -17,7 +17,7 @@ function words (accent-folded) join the stopword list.
 import re
 import unicodedata
 
-TOKENIZER_VERSION = 3
+TOKENIZER_VERSION = 4
 
 STOPWORDS = {
     "how", "does", "do", "what", "which", "where", "when", "why", "who",
@@ -42,7 +42,16 @@ VI_STOPWORDS = {
     "cac", "de", "den", "tu", "ra", "vao", "ma", "neu", "hay", "hoac", "da", "dang",
     "se", "roi", "phai", "bao", "nhieu", "o", "van", "cung",
 }
-STOPWORDS = STOPWORDS | VI_STOPWORDS
+
+# Combining marks / letters only Vietnamese uses (hook above, tilde, dot below; đ ă ơ ư).
+_VI_MARKS = re.compile("[\u0303\u0309\u0323\u0102\u0103\u01a0\u01a1\u01af\u01b0\u0110\u0111]")
+
+
+def is_vietnamese(text):
+    """True when `text` carries Vietnamese-only diacritics. Unaccented Vietnamese is
+    indistinguishable from English here and is treated as English."""
+    return bool(_VI_MARKS.search(unicodedata.normalize("NFD", text or "")) or
+                _VI_MARKS.search(text or ""))
 
 
 def fold(text):
@@ -66,11 +75,13 @@ def stem(t):
     return t
 
 
-def tokenize(text):
+def tokenize(text, vi=None):
     """Accent-fold, lowercase, split on non-alphanumeric, drop stopwords and 1-char
-    tokens, stem."""
+    tokens, stem. `vi` forces the Vietnamese-stopword decision (None = detect). Vietnamese stopwords apply only to text with Vietnamese diacritics, so an
+    English KB keeps words like "to"/"de"/"ma" that happen to fold onto them."""
+    stop = STOPWORDS | VI_STOPWORDS if (is_vietnamese(text) if vi is None else vi) else STOPWORDS
     toks = re.split(r"[^a-z0-9]+", fold(text).lower())
-    return {stem(t) for t in toks if len(t) > 1 and t not in STOPWORDS}
+    return {stem(t) for t in toks if len(t) > 1 and t not in stop}
 
 
 def index_version(index):

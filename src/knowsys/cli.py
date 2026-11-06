@@ -579,8 +579,7 @@ def cmd_doctor(argv):
             mapped_count = 0
             for i in targets:
                 code = code_refs.get(i) or {}
-                repo = code.get("repository") or ""
-                slug = repo.split(".", 1)[1] if "." in repo else repo
+                slug = config_mod.slug_of(code)
                 if cfg.resolve_repo_path(slug) is not None:
                     mapped_count += 1
             provenance_coverage = (

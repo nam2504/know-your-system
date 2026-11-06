@@ -29,7 +29,7 @@ Usage:
 """
 import sys, os, re, json, math, argparse
 
-from knowsys.tokens import STOPWORDS, TOKENIZER_VERSION, fold, index_version, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
+from knowsys.tokens import STOPWORDS, TOKENIZER_VERSION, fold, index_version, is_vietnamese, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
 
 TYPES = {"architecture", "service", "flow", "step", "runbook", "metric", "alert",
          "dashboard", "topic", "table", "api", "storage", "external",
@@ -126,7 +126,7 @@ def apply_synonyms(text, synonyms):
 
 def query_tokens(text, synonyms=None):
     """The question's tokens as every query path (kb query, kb eval) must compute them."""
-    return tokenize(apply_synonyms(text, synonyms or {}))
+    return tokenize(apply_synonyms(text, synonyms or {}), vi=is_vietnamese(text))
 
 
 def confidence(query_tokens_, hits, idf):

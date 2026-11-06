@@ -82,7 +82,30 @@ def load_lint_config(kb_root):
     unknown = set(data) - {"topics", "services", "repos", "exclude_paths", "derive_constants"}
     if unknown:
         raise EdgesError(f"{path}: unknown keys {sorted(unknown)}")
+    for slug, rc in (data.get("repos") or {}).items():
+        _compile_path_map(rc, f"{path}: repos.{slug}.path_map")
     return data
+
+
+def _compile_path_map(rc, where):
+    """[(compiled from, to)] for a repo's `path_map`; EdgesError naming `where` on a
+    malformed entry (not a list of {from, to}, missing key, bad regex)."""
+    if rc is not None and not isinstance(rc, dict):
+        raise EdgesError(f"{where}: repo entry must be a mapping")
+    pm = (rc or {}).get("path_map")
+    if pm is None:
+        return []
+    if not isinstance(pm, list):
+        raise EdgesError(f"{where}: must be a list of {{from, to}} entries")
+    out = []
+    for i, m in enumerate(pm):
+        if not isinstance(m, dict) or not isinstance(m.get("from"), str) or not isinstance(m.get("to"), str):
+            raise EdgesError(f"{where}[{i}]: needs string keys 'from' and 'to'")
+        try:
+            out.append((re.compile(m["from"]), m["to"]))
+        except re.error as ex:
+            raise EdgesError(f"{where}[{i}].from: invalid regex {m['from']!r} — {ex}")
+    return out
 
 
 def load_entities(kb_root):
@@ -94,13 +117,7 @@ def load_entities(kb_root):
     return list(data.values()) if isinstance(data, dict) else list(data)
 
 
-def repo_rev(cfg, slug):
-    """Pinned rev for `slug`, or None. Prefer the config API; fall back to the
-    KB_REPO_<SLUG>_REV environment variable when the API is absent."""
-    fn = getattr(cfg, "resolve_repo_rev", None)
-    if fn is not None:
-        return fn(slug)
-    return os.environ.get(config_mod.slug_to_env(slug) + "_REV") or None
+repo_rev = config_mod.repo_rev
 
 
 def _slug(entity):
@@ -153,12 +170,21 @@ def _bounded(line, needle):
         start = i + 1
 
 
+def _in_git_worktree(path):
+    """True when `path` is inside a git work tree (a repo root, a subdirectory of one,
+    or a linked worktree). Only outside one is `--no-index` needed, and inside one it
+    would wrongly search untracked/ignored files."""
+    p = subprocess.run(["git", "-C", path, "rev-parse", "--is-inside-work-tree"],
+                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    return p.returncode == 0 and p.stdout.strip() == "true"
+
+
 def git_grep(path, rev, needles, pathspecs):
     """Yield (repo_path, lineno, line) for lines containing any needle."""
     if not needles or not pathspecs:
         return
     cmd = ["git", "-C", path, "grep", "-z", "-n", "-I", "-F"]
-    if not os.path.exists(os.path.join(path, ".git")) and rev is None:
+    if rev is None and not _in_git_worktree(path):
         cmd.append("--no-index")
     for n in sorted(needles):
         cmd += ["-e", n]
@@ -288,7 +314,7 @@ def analyse(kb_root, cfg, entities=None, lint=None):
             continue
         rev = repo_rev(cfg, slug)
         rc = r_cfg.get(slug) or {}
-        maps = [(re.compile(m["from"]), m["to"]) for m in (rc.get("path_map") or [])]
+        maps = _compile_path_map(rc, f"{LINT_FILE}: repos.{slug}.path_map")
         svc_specs = {r for (s, r) in roots if s == slug}
         repos_info.append(f"{slug}@{rev}" if rev else f"{slug} (working tree)")
 

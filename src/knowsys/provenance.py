@@ -60,8 +60,8 @@ def load_cfg(kb):
 
 
 def slug_of(code):
-    repo = (code or {}).get("repository") or ""
-    return repo.split(".", 1)[1] if "." in repo else repo
+    from knowsys.config import slug_of as _slug_of
+    return _slug_of(code)
 
 
 def repo_root_for(config, code):

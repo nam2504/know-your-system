@@ -219,6 +219,18 @@ def slug_to_env(slug):
     return "KB_REPO_" + slug.upper().replace("-", "_")
 
 
+def slug_of(code):
+    """Repo slug of a ref's `code.repository` (`repository.<slug>` -> `<slug>`)."""
+    repo = (code or {}).get("repository") or ""
+    return repo.split(".", 1)[1] if "." in repo else repo
+
+
+def repo_rev(config, slug):
+    """`config.resolve_repo_rev(slug)`, tolerating Config stand-ins that predate it."""
+    fn = getattr(config, "resolve_repo_rev", None)
+    return fn(slug) if callable(fn) else None
+
+
 class Config:
     """Merged view of kb.yaml + kb.local.yaml + the KB_ environment, for one resolved
     KB root."""
@@ -236,6 +248,18 @@ class Config:
         self.eval = kb_yaml.get("eval")  # None => eval skipped (§8.6 exc. c)
         self.spec_baseline = kb_yaml.get("spec_baseline")  # None => skipped (exc. b)
         self._local_repos = kb_local_yaml.get("repos") or {}
+        self._check_env_names()
+
+    def _check_env_names(self):
+        """Two slugs that normalise to the same `KB_REPO_<SLUG>` env name would silently
+        share one path/rev override — refuse instead."""
+        seen = {}
+        for slug in sorted(set(self.repos) | set(self._local_repos)):
+            name = slug_to_env(slug)
+            if name in seen:
+                _fail(f"repos '{seen[name]}' and '{slug}' both map to env var {name} "
+                      f"(KB_REPO_<SLUG>[_REV]) — rename one slug")
+            seen[name] = slug
 
     def resolve_repo_path(self, slug):
         """Checkout path for `slug`, or None if unmapped (SPEC §1.3 — a normal state,

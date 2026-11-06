@@ -6,6 +6,16 @@ All notable changes to `knowsys` are recorded here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+- Two repo slugs that map to the same `KB_REPO_<SLUG>` env name are now a config error.
+- A `code.file` that is a directory is `orphaned` with and without a pinned rev (a ref must be a file).
+- `kb edges` uses `git grep --no-index` only outside a git work tree.
+- A malformed `path_map` in `edges-lint.yaml` is reported with file and entry, not a traceback.
+- Vietnamese stopwords apply only to text with Vietnamese diacritics (tokenizer v4: run `kb build`).
+- `kb drift`/`doctor` count a flow step's `code:` once when its lifted `step.*` entity exists;
+  provenance rows keyed `<flow>#/steps/N/code` are then ignored.
+- Repo slug/rev resolution helpers consolidated in `knowsys.config`.
+
 ### Added
 - `plugin/skills/kb-author/SKILL.md`: a third plugin skill for building or extending a KB
   on the `kb init` → author → `kb check` → `kb freeze` pipeline, replacing the pre-package
