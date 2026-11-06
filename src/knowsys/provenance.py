@@ -69,6 +69,18 @@ def repo_root_for(config, code):
     return config.resolve_repo_path(slug_of(code))
 
 
+def rev_reader_for(config, code):
+    """A drift.RevReader when the ref's repo pins a `rev` (kb.local.yaml / env
+    KB_REPO_<SLUG>_REV) — freeze then hashes/anchors the blob at that rev, not the
+    working tree. None = working tree (unchanged behaviour)."""
+    from knowsys import drift
+    root = repo_root_for(config, code)
+    if root is None:
+        return None
+    rev = drift.repo_rev(config, slug_of(code))
+    return drift.rev_reader(root, rev) if rev else None
+
+
 def load_entities(kb):
     with open(os.path.join(kb, "generated", "entities.json")) as f:
         data = json.load(f)
@@ -79,10 +91,16 @@ def git(args, cwd):
     return subprocess.run(["git", "-C", cwd] + args, capture_output=True, text=True)
 
 
-def read_lines(root, code_file, cache):
-    """Cached line list for a repo-relative path under `root`; None if unreadable."""
-    key = (root, code_file)
+def read_lines(root, code_file, cache, reader=None):
+    """Cached line list for a repo-relative path under `root`; None if unreadable.
+    With a `reader` (pinned rev), lines come from the blob at that rev."""
+    key = (root, code_file, reader.sha if reader else None)
     if key in cache:
+        return cache[key]
+    if reader is not None:
+        data = reader.read_path(reader.path_of(code_file))
+        cache[key] = (data.decode("utf-8", errors="replace").splitlines()
+                      if data is not None else None)
         return cache[key]
     absf = os.path.join(root, code_file)
     try:
@@ -105,13 +123,13 @@ def normalize_span(lines, line, end_line):
     return "\n".join(span)
 
 
-def anchor_for(root, code, cache):
+def anchor_for(root, code, cache, reader=None):
     """{anchor_line, anchor_span, anchor_hash, anchor_preview} for a code ref, or {} if
     unavailable (SPEC §4.2)."""
     line = code.get("line")
     if not line:
         return {}
-    lines = read_lines(root, code.get("file"), cache)
+    lines = read_lines(root, code.get("file"), cache, reader)
     text = normalize_span(lines, line, code.get("endLine"))
     if text is None:
         return {}
@@ -123,13 +141,21 @@ def anchor_for(root, code, cache):
     }
 
 
-def hash_source(root, code_file, cache):
+def hash_source(root, code_file, cache, reader=None):
     """Return {file, hash, hash_kind, commit} for a repo-relative path under `root`, or
     None if the file is missing. `hash_kind` is `git-blob` inside a git checkout (also
     catches uncommitted edits), else `sha256` of raw bytes (SPEC §4.2). Cached per
-    (root, file)."""
-    key = (root, code_file)
+    (root, file). With a `reader` (pinned rev) the blob at that rev is hashed and
+    `commit` is the rev's SHA; the working tree is not read."""
+    key = (root, code_file, reader.sha if reader else None)
     if key in cache:
+        return cache[key]
+    if reader is not None:
+        from knowsys.drift import whole_file_hash
+        data = reader.read_path(reader.path_of(code_file))
+        cache[key] = None if data is None else {
+            "file": code_file, "hash": whole_file_hash(data, "git-blob"),
+            "hash_kind": "git-blob", "commit": reader.sha}
         return cache[key]
     absf = os.path.join(root, code_file)
     if not os.path.exists(absf):
@@ -333,11 +359,12 @@ def backfill_anchors(kb, config, ents, prov):
         if root is None:
             skipped_unmapped += 1
             continue
-        info = hash_source(root, code["file"], cache)
+        reader = rev_reader_for(config, code)
+        info = hash_source(root, code["file"], cache, reader)
         if info is None or info["hash"] != row.get("hash"):
             skipped_drifted += 1      # leave it flagged — it needs a real re-verification
             continue
-        anchor = anchor_for(root, code, line_cache)
+        anchor = anchor_for(root, code, line_cache, reader)
         if not anchor:
             continue
         prov[eid] = {**row, **anchor}
@@ -446,7 +473,8 @@ def main(argv):
             print(f"  UNMAPPED {key}: code.repository not mapped on this machine "
                   f"(kb.local.yaml / KB_REPO_*) — not frozen (SPEC §6)", file=sys.stderr)
             continue
-        info = hash_source(root, cfile, cache)
+        reader = rev_reader_for(config, code)
+        info = hash_source(root, cfile, cache, reader)
         if info is None:
             orphaned += 1
             print(f"  ORPHANED {key}: source file missing: {cfile}", file=sys.stderr)
@@ -456,7 +484,7 @@ def main(argv):
         # `repository` (WP-6/WP-7): the row must be self-describing so SPEC §4.3 step 4
         # can tell whether it still describes the ref its key names — see §4.2.
         shard[key] = {**info, "repository": slug_of(code),
-                      **anchor_for(root, code, line_cache),
+                      **anchor_for(root, code, line_cache, reader),
                       "captured_at": now, "verified_by": verified_by}
         captured += 1
 

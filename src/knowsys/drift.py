@@ -35,6 +35,9 @@ import sys
 import os
 import json
 import hashlib
+import atexit
+import posixpath
+import subprocess
 from collections import Counter
 
 
@@ -87,6 +90,99 @@ def read_bytes(path):
             return f.read()
     except OSError:
         return None
+
+
+class RevReader:
+    """Reads blobs of one repo at one pinned git revision (`rev` in kb.local.yaml or
+    `KB_REPO_<SLUG>_REV`) instead of the working tree. One long-lived
+    `git cat-file --batch` process per (root, rev), so a drift scan over ~1k refs does
+    not spawn git per ref. Paths are the same repo-relative `code.file` strings,
+    resolved against the checkout root's position inside its git repository."""
+
+    def __init__(self, root, rev):
+        from knowsys.discover import CliError
+        self.root, self.rev = root, rev
+
+        def g(*args):
+            p = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
+            return p.stdout.strip() if p.returncode == 0 else None
+
+        sha = g("rev-parse", "--verify", "--quiet", rev + "^{commit}")
+        if not sha:
+            raise CliError(f"cannot resolve rev '{rev}' in git checkout {root}", code=2)
+        self.sha = sha
+        self.prefix = g("rev-parse", "--show-prefix") or ""
+        self.date = g("log", "-1", "--format=%cI", sha) or "?"
+        self._proc = None
+        self._cache = {}
+
+    def path_of(self, file):
+        """Repo-root-relative normalised path for a ref's `file`, or None if it escapes
+        the repository (no blob can exist there)."""
+        p = posixpath.normpath(posixpath.join(self.prefix, file))
+        if p == ".." or p.startswith("../") or p.startswith("/"):
+            return None
+        return p
+
+    def read_path(self, path):
+        """Blob bytes of `path` (from path_of) at the rev, or None if no such file."""
+        if path is None or "\n" in path:
+            return None
+        if path in self._cache:
+            return self._cache[path]
+        if self._proc is None:
+            self._proc = subprocess.Popen(
+                ["git", "-C", self.root, "cat-file", "--batch", "--follow-symlinks"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        self._proc.stdin.write(f"{self.sha}:{path}\n".encode())
+        self._proc.stdin.flush()
+        header = self._proc.stdout.readline().decode(errors="replace").split()
+        data = None
+        size = None
+        if len(header) == 3 and header[2].isdigit():      # <oid> <type> <size>
+            size = int(header[2])
+        elif len(header) == 2 and header[1].isdigit():    # dangling/loop/notdir/symlink
+            size = int(header[1])
+        if size is not None:
+            body = self._proc.stdout.read(size)
+            self._proc.stdout.read(1)  # trailing LF
+            if len(header) == 3 and header[1] == "blob":
+                data = body
+        self._cache[path] = data
+        return data
+
+    def close(self):
+        if self._proc is not None:
+            try:
+                self._proc.stdin.close()
+                self._proc.wait(timeout=5)
+            except Exception:
+                self._proc.kill()
+            self._proc = None
+
+
+_REV_READERS = {}
+
+
+def rev_reader(root, rev):
+    """Cached RevReader for (root, rev). Raises CliError(2) if `rev` does not resolve."""
+    key = (os.path.realpath(root), rev)
+    r = _REV_READERS.get(key)
+    if r is None:
+        r = _REV_READERS[key] = RevReader(root, rev)
+    return r
+
+
+@atexit.register
+def _close_rev_readers():
+    for r in _REV_READERS.values():
+        r.close()
+
+
+def repo_rev(config, slug):
+    """`config.resolve_repo_rev(slug)`, tolerating Config stand-ins that predate it."""
+    fn = getattr(config, "resolve_repo_rev", None)
+    return fn(slug) if callable(fn) else None
 
 
 def whole_file_hash(data, hash_kind):
@@ -171,13 +267,28 @@ def status_for(eid, code, config, row, resolved_root=None):
     root = resolved_root if resolved_root is not None else config.resolve_repo_path(slug)
     mapped = root is not None
 
+    # Pinned rev (kb.local.yaml `rev` / KB_REPO_<SLUG>_REV): every file read below —
+    # existence, bytes, hash, anchor — comes from the git blob at that rev, never the
+    # working tree. No rev: the working tree, exactly as before.
+    rev = repo_rev(config, slug) if mapped else None
+    if rev:
+        reader = rev_reader(root, rev)
+        norm, read = reader.path_of, reader.read_path
+
+        def exists(p):
+            return reader.read_path(p) is not None
+    else:
+        def norm(f):
+            return os.path.realpath(os.path.join(root, f))
+        exists, read = os.path.exists, read_bytes
+
     resolved_path = None
     if mapped:
-        resolved_path = os.path.realpath(os.path.join(root, code["file"]))
+        resolved_path = norm(code["file"])
 
     if not mapped:
         result = {"status": "unmapped"}
-    elif not os.path.exists(resolved_path):
+    elif not exists(resolved_path):
         result = {"status": "orphaned"}
     elif row is None:
         result = {"status": "unknown"}
@@ -191,13 +302,13 @@ def status_for(eid, code, config, row, resolved_root=None):
             elif not row.get("file"):
                 mismatched = "row has no file"
             else:
-                row_resolved = os.path.realpath(os.path.join(root, row["file"]))
+                row_resolved = norm(row["file"])
                 if row_resolved != resolved_path:
                     mismatched = "row describes a different file"
         if mismatched:
             result = {"status": "mismatched", "detail": mismatched}
         else:
-            result = _status_from_step5(code, row, resolved_path)
+            result = _status_from_step5(code, row, resolved_path, read)
         # §4.3 step 4a is a deliberate fail-open (§8.6 exc. (f)): a row predating §4.2's
         # `repository` field cannot be checked for rebinding at all. §8.8 rule (f)
         # requires the skipped count to be printed, not just silently fallen through.
@@ -207,8 +318,8 @@ def status_for(eid, code, config, row, resolved_root=None):
     return {"id": eid, "file": code["file"], **result}
 
 
-def _status_from_step5(code, row, resolved_path):
-    data = read_bytes(resolved_path)
+def _status_from_step5(code, row, resolved_path, read=read_bytes):
+    data = read(resolved_path)
     if data is not None:
         cur_hash = whole_file_hash(data, row.get("hash_kind"))
         if cur_hash is not None and cur_hash == row.get("hash"):
@@ -238,6 +349,20 @@ def _status_from_step5(code, row, resolved_path):
 
     return {"status": "stale", "line": code.get("line"),
             "detail": "documented lines changed or removed"}
+
+
+def rev_baselines(config):
+    """`baseline:   <slug>@<rev> = <sha> (<commit date>)` for each mapped repo with a
+    pinned rev. Raises CliError(2) when a pinned rev does not resolve."""
+    out = []
+    for slug in sorted(getattr(config, "repos", {}) or {}):
+        rev = repo_rev(config, slug)
+        root = config.resolve_repo_path(slug)
+        if not rev or root is None:
+            continue
+        r = rev_reader(root, rev)
+        out.append(f"baseline:   {slug}@{rev} = {r.sha} ({r.date})")
+    return out
 
 
 def main(argv):
@@ -277,7 +402,18 @@ def main(argv):
     else:
         targets = sorted(i for i, c in code_refs.items() if c and c.get("file"))
 
-    results = [status_for(i, code_refs.get(i), config, prov.get(i)) for i in targets]
+    from knowsys.discover import CliError
+    try:
+        baselines = rev_baselines(config)
+        results = [status_for(i, code_refs.get(i), config, prov.get(i)) for i in targets]
+    except CliError as e:
+        print(f"kb drift: {e}", file=sys.stderr)
+        return e.code
+
+    # Which code each pinned repo was read at, and how old it is. Only printed when a
+    # rev is pinned, so unpinned output is byte-for-byte unchanged.
+    for line in baselines:
+        print(line, file=sys.stderr if as_json else sys.stdout)
 
     if as_json:
         print(json.dumps(results, indent=2))

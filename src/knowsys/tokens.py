@@ -9,10 +9,15 @@ Named `tokens`, not `tokenize`, so it never shadows the stdlib module of that na
 TOKENIZER_VERSION is written into search-index.json. Bump it on ANY change to what
 tokenize() returns: an index built by an older tokenizer still loads fine but no longer
 matches the question's tokens, so readers compare versions instead of guessing.
+
+v3: text is accent-folded before splitting (Vietnamese "gửi tin nhắn" -> "gui tin nhan";
+v2 split on every non-ASCII letter and kept only fragments like "nh"), and Vietnamese
+function words (accent-folded) join the stopword list.
 """
 import re
+import unicodedata
 
-TOKENIZER_VERSION = 2
+TOKENIZER_VERSION = 3
 
 STOPWORDS = {
     "how", "does", "do", "what", "which", "where", "when", "why", "who",
@@ -26,6 +31,26 @@ STOPWORDS = {
     "all", "they", "them", "their", "there", "any", "each", "every", "some",
     "can", "should", "my", "me", "our", "i", "not", "so", "then", "than", "if",
 }
+
+# v3: Vietnamese function words, accent-folded (fold() runs before the stopword check).
+# Picked by word class (question words, particles, prepositions, conjunctions, auxiliaries),
+# same rule as the English v2 set. Deliberately NOT included: words that are also real
+# English/tech tokens in an English KB ("ai", "tin", "ban").
+VI_STOPWORDS = {
+    "dau", "la", "gi", "thi", "lam", "nao", "sao", "cua", "va", "cho", "co", "khong",
+    "duoc", "bi", "trong", "nhu", "nay", "khi", "tai", "vi", "voi", "mot", "nhung",
+    "cac", "de", "den", "tu", "ra", "vao", "ma", "neu", "hay", "hoac", "da", "dang",
+    "se", "roi", "phai", "bao", "nhieu", "o", "van", "cung",
+}
+STOPWORDS = STOPWORDS | VI_STOPWORDS
+
+
+def fold(text):
+    """Strip diacritics so accented and unaccented spellings meet ("tạo" == "tao"):
+    NFD-decompose, drop combining marks, map the stroked đ/Đ (not decomposable) to d/D."""
+    text = (text or "").replace("đ", "d").replace("Đ", "D")
+    return "".join(c for c in unicodedata.normalize("NFD", text)
+                   if unicodedata.category(c) != "Mn")
 
 
 def stem(t):
@@ -42,8 +67,9 @@ def stem(t):
 
 
 def tokenize(text):
-    """Lowercase, split on non-alphanumeric, drop stopwords and 1-char tokens, stem."""
-    toks = re.split(r"[^a-z0-9]+", (text or "").lower())
+    """Accent-fold, lowercase, split on non-alphanumeric, drop stopwords and 1-char
+    tokens, stem."""
+    toks = re.split(r"[^a-z0-9]+", fold(text).lower())
     return {stem(t) for t in toks if len(t) > 1 and t not in STOPWORDS}
 
 

@@ -10,6 +10,16 @@ All notable changes to `knowsys` are recorded here. Format loosely follows
 - `plugin/skills/kb-author/SKILL.md`: a third plugin skill for building or extending a KB
   on the `kb init` → author → `kb check` → `kb freeze` pipeline, replacing the pre-package
   `knowledge-base-build` prose that predates the `kb` CLI harness.
+- Rev mode: a repo in `kb.local.yaml` may be `{path, rev}` (or env `KB_REPO_<SLUG>_REV`);
+  `kb drift`, `kb freeze` and `kb edges` then read code from that git commit instead of the
+  working tree, and `kb drift` prints one `baseline:` line per pinned repo.
+- `kb edges`: lint consumes/emits edges of every topic entity against literal references in the
+  mapped repos (extra patterns and service-root rules in optional `<kb>/edges-lint.yaml`);
+  `kb check` prints its summary without affecting the exit code.
+- `kb query`: Vietnamese input (diacritic folding, Vietnamese stopwords, optional query-side
+  synonyms in `<kb>/query-synonyms.yaml`) and a `LOW CONFIDENCE` line (JSON key
+  `low_confidence`) when the top hit matches under half of the question or does not clearly beat
+  the next hits. `TOKENIZER_VERSION` bumped.
 
 ## [0.1.0] - 2026-08-21
 

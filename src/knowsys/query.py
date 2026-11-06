@@ -29,7 +29,7 @@ Usage:
 """
 import sys, os, re, json, math, argparse
 
-from knowsys.tokens import STOPWORDS, TOKENIZER_VERSION, index_version, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
+from knowsys.tokens import STOPWORDS, TOKENIZER_VERSION, fold, index_version, tokenize  # noqa: F401 (re-exported: eval uses qm.tokenize)
 
 TYPES = {"architecture", "service", "flow", "step", "runbook", "metric", "alert",
          "dashboard", "topic", "table", "api", "storage", "external",
@@ -58,6 +58,88 @@ LENGTH_NORM = 0.2
 #   recall@8    0.362 -> 0.441      recall@1hop  0.746 -> 0.821
 # Known regression accepted: q18 1hop 0.667 -> 0.556. Stopwords were chosen by word class,
 # not per query, to keep this from being tuning on the eval set.
+
+
+# Optional per-KB file of query-side synonyms (SYNONYMS_FILE at the KB root):
+#   synonyms:
+#     "phrase in the user's language": "words the KB is written in"
+# Phrases match accent- and case-insensitively on word boundaries, longest first, in ONE
+# pass (an expansion is never re-expanded), and REPLACE the phrase. Applied to the question
+# only — the index is untouched, so editing the file needs no rebuild. The content is the
+# KB's business (its domain vocabulary); this module only knows the format.
+SYNONYMS_FILE = "query-synonyms.yaml"
+
+# Low-confidence flag (text mode prints a LOW CONFIDENCE line; JSON adds `low_confidence`).
+# Both measures are IDF-weighted fractions of the question's tokens, taken as the best over
+# the returned hits; a question token the index has never seen weighs as much as the
+# rarest indexed token (the KB knows nothing about it).
+#   coverage        < MIN_COVERAGE         no hit matches even half of what was asked
+#   strong coverage < MIN_STRONG_COVERAGE  no hit's id/title/tags name a third of it — the
+#                                          words only occur in passing in descriptions
+# Measured on a 44-question production KB eval: the 0.5 / 1/3 pair flags 5 of 44 eval
+# questions (all long prose questions; recall_1hop still >= 0.45 on them) and flags an
+# out-of-scope question whose key word only appears inside descriptions (strong 0.27).
+MIN_COVERAGE = 0.5
+MIN_STRONG_COVERAGE = 1 / 3
+
+
+def _norm_phrase(text):
+    return " ".join(re.split(r"[^a-z0-9]+", fold(str(text)).lower())).strip()
+
+
+def load_synonyms(kb_root):
+    """{folded phrase: expansion} from <kb_root>/query-synonyms.yaml; {} if absent.
+    A malformed file is an error (exit 2), not a silently ignored one."""
+    from knowsys.discover import CliError
+    path = os.path.join(kb_root, SYNONYMS_FILE)
+    if not os.path.isfile(path):
+        return {}
+    import yaml
+    try:
+        with open(path) as f:
+            data = yaml.safe_load(f) or {}
+    except yaml.YAMLError as e:
+        raise CliError(f"{path}: invalid YAML: {e}", code=2)
+    table = data.get("synonyms") if isinstance(data, dict) else None
+    if not isinstance(table, dict):
+        raise CliError(f"{path}: expected a top-level `synonyms:` mapping", code=2)
+    out = {}
+    for phrase, exp in table.items():
+        if isinstance(exp, list):
+            exp = " ".join(str(x) for x in exp)
+        key = _norm_phrase(phrase)
+        if not key or not isinstance(exp, (str, int, float)):
+            raise CliError(f"{path}: bad synonym entry {phrase!r}: {exp!r}", code=2)
+        out[key] = str(exp)
+    return out
+
+
+def apply_synonyms(text, synonyms):
+    """Replace every synonym phrase in `text` (folded, lowercased) by its expansion."""
+    if not synonyms:
+        return text
+    norm = _norm_phrase(text)
+    alts = "|".join(re.escape(p) for p in sorted(synonyms, key=len, reverse=True))
+    pat = re.compile(r"(?<![a-z0-9])(?:" + alts + r")(?![a-z0-9])")
+    return pat.sub(lambda m: synonyms[m.group(0)], norm)
+
+
+def query_tokens(text, synonyms=None):
+    """The question's tokens as every query path (kb query, kb eval) must compute them."""
+    return tokenize(apply_synonyms(text, synonyms or {}))
+
+
+def confidence(query_tokens_, hits, idf):
+    """hits: [(matched_tokens, strong_tokens_of_that_doc)] for the returned hits.
+    Returns {low, coverage, strong_coverage}; see MIN_COVERAGE / MIN_STRONG_COVERAGE."""
+    unseen = max(idf.values()) if idf else 1.0
+    w = {t: idf.get(t, unseen) for t in query_tokens_}
+    total = sum(w.values()) or 1.0
+    cov = max((sum(w[t] for t in m if t in w) / total for m, _ in hits), default=0.0)
+    scov = max((sum(w[t] for t in m if t in w and t in st) / total for m, st in hits),
+               default=0.0)
+    return {"low": cov < MIN_COVERAGE or scov < MIN_STRONG_COVERAGE,
+            "coverage": round(cov, 2), "strong_coverage": round(scov, 2)}
 
 
 def gen_dir(kb_root):
@@ -167,7 +249,8 @@ def drift_status(ids, kb_root):
         prov = prov_mod.load_all(kb_root)
         return {i: ccd.status_for(i, code_refs.get(i), cfg, prov.get(i))["status"]
                 for i in ids}
-    except (ImportError, CliError):
+    except (ImportError, CliError) as e:
+        print(f"warning: drift status unavailable: {e}", file=sys.stderr)
         return {}
 
 
@@ -207,8 +290,10 @@ def main(argv):
     from knowsys.config import load_config
     try:
         kb_roots = resolve_kb_multi(args.kb)
+        synonyms = {}
         for kb_root in kb_roots:
             load_config(kb_root)
+            synonyms.update(load_synonyms(kb_root))
     except CliError as e:
         print(f"kb query: error: {e}", file=sys.stderr)
         return e.code
@@ -225,7 +310,7 @@ def main(argv):
         return 2
 
     q = " ".join(args.question)
-    qtok = tokenize(q)
+    qtok = query_tokens(q, synonyms)
 
     bad_types = {t for t in (args.types or []) if t not in TYPES}
     if bad_types:
@@ -266,6 +351,13 @@ def main(argv):
     combined.sort(key=lambda x: (-x[0], len(x[2]), x[1]))
     combined = combined[: args.top]
 
+    def _strong(index, eid):
+        d = index["docs"][eid]
+        return set(d.get("strong") or d.get("tokens") or [])
+
+    conf = confidence(qtok, [(m, _strong(index, eid))
+                             for _, eid, m, _, _, index, _ in combined], idf)
+
     graph_cache, backlinks_cache = {}, {}
 
     def _graph(kb_root):
@@ -287,7 +379,8 @@ def main(argv):
         for s, eid, matched, kb_root, label, index, entities in combined:
             hit = {"id": eid, "score": s, "matched": matched,
                    "type": index["docs"][eid]["type"],
-                   "title": index["docs"][eid]["title"], "kb": label}
+                   "title": index["docs"][eid]["title"], "kb": label,
+                   "low_confidence": conf["low"]}
             if args.drift:
                 hit["drift"] = drift.get(kb_root, {}).get(eid, "unknown")
             if args.full:
@@ -307,7 +400,12 @@ def main(argv):
         print(f'No entities matched: "{q}"  (tokens: {sorted(qtok)}){scope}')
         return 0
 
-    print(f'Query: "{q}"   tokens={sorted(qtok)}   kbs={[kb_name(k) for k in kb_roots]}\n')
+    print(f'Query: "{q}"   tokens={sorted(qtok)}   kbs={[kb_name(k) for k in kb_roots]}')
+    if conf["low"]:
+        print(f"LOW CONFIDENCE: best hit covers {conf['coverage']:.0%} of the question "
+              f"(id/title/tags: {conf['strong_coverage']:.0%}; need {MIN_COVERAGE:.0%} / "
+              f"{MIN_STRONG_COVERAGE:.0%}) — the KB may not document this; verify in code.")
+    print()
     for s, eid, matched, kb_root, label, index, entities in combined:
         d = index["docs"][eid]
         kb_drift = drift.get(kb_root, {})

@@ -354,6 +354,24 @@ def cmd_drift(argv):
         return drift_mod.main(["scan"] + rest)
 
 
+def cmd_edges(argv):
+    """Lint topic consumes/emits edges against code (advisory; see knowsys.edges)."""
+    kb_arg, rest = _extract_kb_flag(argv)
+    kb_root = resolve_kb(kb_arg)
+    cfg = config_mod.load_config(kb_root)
+    with _kb_env(kb_root):
+        from knowsys import edges as edges_mod
+        return edges_mod.main(rest, kb_root=kb_root, cfg=cfg)
+
+
+def _edges_summary(kb_root, cfg):
+    from knowsys import edges as edges_mod
+    try:
+        edges_mod.main(["--summary"], kb_root=kb_root, cfg=cfg)
+    except Exception as e:  # advisory: a lint crash must not change `kb check`
+        print(f"edges: skipped ({e})")
+
+
 # ---------------------------------------------------------------------------
 # check = build + validate + eval, prints the drift summary. Drift NEVER gates the exit
 # code (SPEC §6): stale/orphaned/unknown/mismatched are printed only.
@@ -407,6 +425,7 @@ def cmd_check(argv):
         print()
         from knowsys import drift as drift_mod
         drift_mod.main(["scan"])  # prints the coverage summary; exit code ignored (§6)
+        _edges_summary(kb_root, cfg)  # advisory like drift: never gates the exit code
 
     ok = not (s_rc or b_rc or m_rc or e_rc or sd_rc)
     return 0 if ok else 1
@@ -645,6 +664,7 @@ COMMANDS = {
     "validate": cmd_validate,
     "query": cmd_query,
     "drift": cmd_drift,
+    "edges": cmd_edges,
     "freeze": cmd_freeze,
     "eval": cmd_eval,
     "check": cmd_check,

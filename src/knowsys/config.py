@@ -197,7 +197,20 @@ def load_kb_local_yaml(kb_root):
     repos = data.get("repos") or {}
     if not isinstance(repos, dict):
         _fail("kb.local.yaml: 'repos' must be a mapping")
+    for slug, val in repos.items():
+        # A repo value is a checkout path string (unchanged), or a mapping
+        # `{path, rev}` that also pins the git revision drift/freeze read code at.
+        if isinstance(val, dict):
+            _check_unknown(val, LOCAL_REPO_KEYS, f"kb.local.yaml: repos.{slug}")
+            if not isinstance(val.get("path"), str) or not val.get("path"):
+                _fail(f"kb.local.yaml: repos.{slug}.path must be a non-empty string")
+            rev = val.get("rev")
+            if rev is not None and (not isinstance(rev, str) or not rev.strip()):
+                _fail(f"kb.local.yaml: repos.{slug}.rev must be a non-empty string")
     return data
+
+
+LOCAL_REPO_KEYS = {"path", "rev"}
 
 
 def slug_to_env(slug):
@@ -230,7 +243,22 @@ class Config:
         env_val = os.environ.get(slug_to_env(slug))
         if env_val:
             return env_val
-        return self._local_repos.get(slug)
+        val = self._local_repos.get(slug)
+        if isinstance(val, dict):
+            return val.get("path")
+        return val
+
+    def resolve_repo_rev(self, slug):
+        """Git revision to read `slug`'s code at, or None (= read the working tree, the
+        pre-rev behaviour). First hit wins: env `KB_REPO_<SLUG>_REV`, then the
+        `rev` of a `{path, rev}` mapping in kb.local.yaml."""
+        env_val = os.environ.get(slug_to_env(slug) + "_REV")
+        if env_val:
+            return env_val
+        val = self._local_repos.get(slug)
+        if isinstance(val, dict):
+            return val.get("rev")
+        return None
 
     def unmapped_repos(self):
         return sorted(s for s in self.repos if self.resolve_repo_path(s) is None)

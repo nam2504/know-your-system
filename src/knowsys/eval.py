@@ -115,8 +115,9 @@ def one_hop(seeds, graph, backlinks):
 
 
 def evaluate_query(q, index, idf, graph, backlinks, valid_ids, top_k=TOP_K,
-                    min_per_query_recall_1hop=MIN_PER_QUERY_RECALL_1HOP):
-    tokens = qm.tokenize(q.get("question", ""))
+                    min_per_query_recall_1hop=MIN_PER_QUERY_RECALL_1HOP, synonyms=None):
+    # Same question -> tokens path as `kb query` (query-side synonyms included).
+    tokens = qm.query_tokens(q.get("question", ""), synonyms)
     # Tags on the question describe the area, not the words a user types; they are NOT
     # fed into the query. Scoring them in would be the eval helping itself.
     ranked = qm.score(tokens, index, idf)[:top_k]
@@ -184,7 +185,9 @@ def main(min_recall_at_k=None, min_recall_1hop=None, top_k=None):
     valid_ids = set(registry)
     corpus_n = len(valid_ids)
 
-    results = [evaluate_query(q, index, idf, graph, backlinks, valid_ids, top_k=top_k)
+    synonyms = qm.load_synonyms(kb_root)
+    results = [evaluate_query(q, index, idf, graph, backlinks, valid_ids, top_k=top_k,
+                              synonyms=synonyms)
                for q in questions]
     total = len(results) or 1
 

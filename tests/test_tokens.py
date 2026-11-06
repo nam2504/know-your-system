@@ -38,3 +38,18 @@ def test_index_is_stamped_with_tokenizer_version():
 
 def test_unstamped_index_reads_as_v1():
     assert tokens.index_version({"n": 0, "docs": {}}) == 1
+
+
+def test_vietnamese_is_accent_folded_not_shredded():
+    # v2 split on every accented letter: "gửi tin nhắn" -> {"nh", "tin"}.
+    assert tokens.tokenize("gửi tin nhắn") == {"gui", "tin", "nhan"}
+    assert tokens.tokenize("Đường") == tokens.tokenize("duong") == {"duong"}
+    assert tokens.tokenize("tạo") == tokens.tokenize("tao")
+
+
+def test_vietnamese_function_words_are_stopwords():
+    assert tokens.tokenize("lưu ở đâu thì làm gì") == {"luu"}
+
+
+def test_tokenizer_version_bumped_for_folding():
+    assert tokens.TOKENIZER_VERSION >= 3
