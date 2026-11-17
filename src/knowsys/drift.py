@@ -384,6 +384,47 @@ def rev_baselines(config):
     return out
 
 
+BASELINE_MAX_AGE_DAYS = 7  # env KB_BASELINE_MAX_AGE_DAYS overrides
+
+
+def baseline_age_warnings(config, now=None):
+    """One warning per pinned repo whose rev commit is older than the threshold.
+
+    `fresh` only means "matches the code at the pinned rev". A rev pinned to a SHA, or
+    a symbolic rev like `origin/master` that nobody has fetched for weeks, silently
+    keeps every ref `fresh` while the real code moves on. The warning names the age so
+    the reader knows what `fresh` is relative to. A rev that does not resolve is
+    skipped, never raised: it is reported where it matters (rev_baselines, status_for),
+    and an unrelated repo's bad rev must not discard `kb query --drift` statuses."""
+    from datetime import datetime, timezone
+    from knowsys.discover import CliError
+    try:
+        max_days = float(os.environ.get("KB_BASELINE_MAX_AGE_DAYS", BASELINE_MAX_AGE_DAYS))
+    except ValueError:
+        max_days = BASELINE_MAX_AGE_DAYS
+    now = now or datetime.now(timezone.utc)
+    out = []
+    for slug in sorted(getattr(config, "repos", {}) or {}):
+        rev = repo_rev(config, slug)
+        root = config.resolve_repo_path(slug)
+        if not rev or root is None:
+            continue
+        try:
+            r = rev_reader(root, rev)
+        except CliError:
+            continue
+        try:
+            age = (now - datetime.fromisoformat(r.date)).total_seconds() / 86400
+        except (TypeError, ValueError):
+            continue
+        if age > max_days:
+            out.append(f"warning: baseline {slug}@{rev} is {int(age)} days old ({r.date}) "
+                       f"— 'fresh' is relative to that commit, not today's code; "
+                       f"`git fetch` the repo or move `rev` (kb.local.yaml or "
+                       f"{config_mod.slug_to_env(slug)}_REV)")
+    return out
+
+
 def main(argv):
     if not argv or argv[0] not in ("check", "scan"):
         print(__doc__)
@@ -424,6 +465,7 @@ def main(argv):
     from knowsys.discover import CliError
     try:
         baselines = rev_baselines(config)
+        age_warnings = baseline_age_warnings(config)
         results = [status_for(i, code_refs.get(i), config, prov.get(i)) for i in targets]
     except CliError as e:
         print(f"kb drift: {e}", file=sys.stderr)
@@ -433,6 +475,8 @@ def main(argv):
     # rev is pinned, so unpinned output is byte-for-byte unchanged.
     for line in baselines:
         print(line, file=sys.stderr if as_json else sys.stdout)
+    for line in age_warnings:
+        print(line, file=sys.stderr)
 
     if as_json:
         print(json.dumps(results, indent=2))

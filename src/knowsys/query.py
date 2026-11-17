@@ -247,8 +247,11 @@ def drift_status(ids, kb_root):
         code_refs = ccd.entity_code_refs(kb_root)
         cfg = ccd.load_cfg(kb_root)
         prov = prov_mod.load_all(kb_root)
-        return {i: ccd.status_for(i, code_refs.get(i), cfg, prov.get(i))["status"]
-                for i in ids}
+        statuses = {i: ccd.status_for(i, code_refs.get(i), cfg, prov.get(i))["status"]
+                    for i in ids}
+        for line in ccd.baseline_age_warnings(cfg):
+            print(line, file=sys.stderr)
+        return statuses
     except (ImportError, CliError) as e:
         print(f"warning: drift status unavailable: {e}", file=sys.stderr)
         return {}

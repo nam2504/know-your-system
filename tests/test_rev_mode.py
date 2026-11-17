@@ -178,3 +178,53 @@ def test_config_rev_mapping_and_env_precedence(tmp_path, monkeypatch):
     (kb / "kb.local.yaml").write_text(yaml.safe_dump({"repos": {"a": {"path": "/x", "sha": 1}}}))
     with pytest.raises(CliError):
         load_kb_local_yaml(str(kb))
+
+
+def test_baseline_age_warning(ws, monkeypatch, capsys):
+    """A pinned rev older than KB_BASELINE_MAX_AGE_DAYS gets a stderr warning naming its
+    age; a recent one does not. Output on stdout (and --json) is unchanged."""
+    from datetime import datetime, timedelta, timezone
+    monkeypatch.setenv("KB_REPO_REPO_REV", ws["c1"])
+    cfg = drift.load_cfg(str(ws["kb"]))
+    assert drift.baseline_age_warnings(cfg) == []
+    later = datetime.now(timezone.utc) + timedelta(days=30)
+    w = drift.baseline_age_warnings(cfg, now=later)
+    assert len(w) == 1 and f"repo@{ws['c1']} is 30 days old" in w[0]
+    monkeypatch.setenv("KB_BASELINE_MAX_AGE_DAYS", "40")
+    assert drift.baseline_age_warnings(cfg, now=later) == []
+    monkeypatch.setenv("KB_BASELINE_MAX_AGE_DAYS", "-1")
+    capsys.readouterr()
+    assert drift.main(["scan"]) == 0
+    out, err = capsys.readouterr()
+    assert "days old" in err and "days old" not in out
+
+
+def test_no_age_warning_without_rev(ws, monkeypatch):
+    monkeypatch.delenv("KB_REPO_REPO_REV", raising=False)
+    monkeypatch.setenv("KB_BASELINE_MAX_AGE_DAYS", "-1")
+    assert drift.baseline_age_warnings(drift.load_cfg(str(ws["kb"]))) == []
+
+
+def test_query_drift_status_survives_unrelated_bad_rev(ws, tmp_path, monkeypatch, capsys):
+    """kb query --drift: a second repo with an unresolvable rev must not wipe the real
+    statuses of hits in the first repo; an old baseline still warns on stderr."""
+    from knowsys import query
+    other = tmp_path / "other"
+    other.mkdir()
+    _git(other, "init", "-q")
+    (other / "x").write_text("x")
+    _commit(other, "o1")
+    kb = ws["kb"]
+    (kb / "kb.yaml").write_text(yaml.safe_dump({
+        "apiVersion": 1, "name": "t", "knowsys": ">=0.1,<0.2",
+        "repos": {"repo": {}, "other": {}}}))
+    (kb / "kb.local.yaml").write_text(yaml.safe_dump({"repos": {
+        "repo": {"path": str(ws["repo"]), "rev": ws["c1"]},
+        "other": {"path": str(other), "rev": "no-such-rev"}}}))
+    monkeypatch.setenv("KB_BASELINE_MAX_AGE_DAYS", "-1")
+    want = drift.status_for("service.new", drift.entity_code_refs(str(kb))["service.new"],
+                            drift.load_cfg(str(kb)), prov.load_all(str(kb)).get("service.new"))
+    capsys.readouterr()
+    got = query.drift_status(["service.new"], str(kb))
+    assert got == {"service.new": want["status"]}
+    assert f"repo@{ws['c1']} is" in capsys.readouterr().err
