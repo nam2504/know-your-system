@@ -126,7 +126,28 @@ map; the source is the territory.
 Verify only the specific claim, not the whole neighbourhood — and not to produce a first
 overview (Altitude rule).
 
+**Writer/reader inventories: a helm/config flag is not a writer.** A service that sets a
+dataset/table flag may never read it (dead flag). Before listing a service as writer/reader,
+grep the Java/Kotlin that injects the flag AND the actual write call (CREATE/INSERT/MERGE/
+DELETE/insertAll/StreamWriter). Sweep by API call, not by flag (PNE sweep 20/10: 3 dead-flag
+"writers" listed, 2 real writers missed).
+
+**Checkout is not the default branch → verify against it.** A local checkout on a feature branch
+can differ from what is deployed. Read the file with `git show origin/<default>:<path>` and cite
+that commit.
+
 ## 3. Gap (no KB entity covers the question)
+
+**A query miss is not a gap.** Before saying "the KB doesn't cover this", `ls entities/<type>/` and
+grep the handler/route name. An entity that exists but has a thin description or no tags → enrich
+its description/tags in place; never mint a second id for the same thing.
+
+**Log the gap when the entity exists but lacked the fact.** If the final answer needed a
+load-bearing fact about the behaviour, config or latency of something that already has an entity,
+and that fact came from reading code, add one line to the KB's `BACKLOG.md` under
+`## Retrieval gaps`: date · question · missing fact · entity that should hold it. Merge into an
+existing line for the same entity. An entity found WRONG is fixed or removed (Guardrails), not
+logged as a gap.
 
 Give a **short overview from ONE cheap locate** (a single grep, or one file at most;
 Altitude rule). Say plainly "the KB doesn't cover this yet." **Do not auto-build mid-task.**
