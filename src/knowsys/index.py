@@ -25,6 +25,19 @@ from datetime import datetime
 
 from knowsys.tokens import TOKENIZER_VERSION, tokenize
 
+
+def write_json_atomic(path, obj, **dump_kwargs):
+    """Write JSON to path via a temp file + rename, so a concurrent reader sees the old or the new file, never a half-written one."""
+    tmp = f"{path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp, 'w') as f:
+            json.dump(obj, f, **dump_kwargs)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+
 def build_search_index(entities):
     """
     Build a retrieval index consumed by tools/query.py: per-entity token *fields* over
@@ -376,16 +389,13 @@ def main():
     os.makedirs(gen_dir, exist_ok=True)
 
     # Write registry.json
-    with open(os.path.join(gen_dir, "registry.json"), 'w') as f:
-        json.dump(registry, f, indent=2, sort_keys=True)
+    write_json_atomic(os.path.join(gen_dir, "registry.json"), registry, indent=2, sort_keys=True)
 
     # Write graph.json (forward edges)
-    with open(os.path.join(gen_dir, "graph.json"), 'w') as f:
-        json.dump(graph_fwd, f, indent=2, sort_keys=True)
+    write_json_atomic(os.path.join(gen_dir, "graph.json"), graph_fwd, indent=2, sort_keys=True)
 
     # Write backlinks.json (reverse edges)
-    with open(os.path.join(gen_dir, "backlinks.json"), 'w') as f:
-        json.dump(graph_back, f, indent=2, sort_keys=True)
+    write_json_atomic(os.path.join(gen_dir, "backlinks.json"), graph_back, indent=2, sort_keys=True)
 
     # Write entities.json (full entities with provenance)
     entities_out = {}
@@ -397,13 +407,11 @@ def main():
             clean['edges'] = normalize_entity(entity)
             entities_out[eid] = clean
 
-    with open(os.path.join(gen_dir, "entities.json"), 'w') as f:
-        json.dump(entities_out, f, indent=2, sort_keys=True)
+    write_json_atomic(os.path.join(gen_dir, "entities.json"), entities_out, indent=2, sort_keys=True)
 
     # Write search-index.json (token sets + inverted postings for tools/query.py)
     search_index = build_search_index(all_entities)
-    with open(os.path.join(gen_dir, "search-index.json"), 'w') as f:
-        json.dump(search_index, f, indent=2, sort_keys=True)
+    write_json_atomic(os.path.join(gen_dir, "search-index.json"), search_index, indent=2, sort_keys=True)
 
     # Write validation.json
     validation = {
@@ -415,8 +423,7 @@ def main():
         'warnings': warnings
     }
 
-    with open(os.path.join(gen_dir, "validation.json"), 'w') as f:
-        json.dump(validation, f, indent=2)
+    write_json_atomic(os.path.join(gen_dir, "validation.json"), validation, indent=2)
 
     # Print summary
     print(f"Built {len(authored)} authored entities + {len(steps)} lifted steps")

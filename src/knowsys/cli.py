@@ -163,12 +163,9 @@ def _do_build(quiet=False, skip_manifest=False):
     gen_dir = index_mod.out_dir()
     os.makedirs(gen_dir, exist_ok=True)
 
-    with open(os.path.join(gen_dir, "registry.json"), "w") as f:
-        json.dump(registry, f, indent=2, sort_keys=True)
-    with open(os.path.join(gen_dir, "graph.json"), "w") as f:
-        json.dump(graph_fwd, f, indent=2, sort_keys=True)
-    with open(os.path.join(gen_dir, "backlinks.json"), "w") as f:
-        json.dump(graph_back, f, indent=2, sort_keys=True)
+    index_mod.write_json_atomic(os.path.join(gen_dir, "registry.json"), registry, indent=2, sort_keys=True)
+    index_mod.write_json_atomic(os.path.join(gen_dir, "graph.json"), graph_fwd, indent=2, sort_keys=True)
+    index_mod.write_json_atomic(os.path.join(gen_dir, "backlinks.json"), graph_back, indent=2, sort_keys=True)
 
     entities_out = {}
     for entity in all_entities:
@@ -177,12 +174,10 @@ def _do_build(quiet=False, skip_manifest=False):
             clean = {k: v for k, v in entity.items() if not k.startswith("_")}
             clean["edges"] = index_mod.normalize_entity(entity)
             entities_out[eid] = clean
-    with open(os.path.join(gen_dir, "entities.json"), "w") as f:
-        json.dump(entities_out, f, indent=2, sort_keys=True)
+    index_mod.write_json_atomic(os.path.join(gen_dir, "entities.json"), entities_out, indent=2, sort_keys=True)
 
     search_index = index_mod.build_search_index(all_entities)
-    with open(os.path.join(gen_dir, "search-index.json"), "w") as f:
-        json.dump(search_index, f, indent=2, sort_keys=True)
+    index_mod.write_json_atomic(os.path.join(gen_dir, "search-index.json"), search_index, indent=2, sort_keys=True)
 
     validation = {
         "entity_count": len(authored),
@@ -191,8 +186,7 @@ def _do_build(quiet=False, skip_manifest=False):
         "errors": errors,
         "warnings": warnings,
     }
-    with open(os.path.join(gen_dir, "validation.json"), "w") as f:
-        json.dump(validation, f, indent=2)
+    index_mod.write_json_atomic(os.path.join(gen_dir, "validation.json"), validation, indent=2)
 
     if not quiet:
         print(f"build: {len(authored)} authored entities + {len(steps)} lifted steps, "
